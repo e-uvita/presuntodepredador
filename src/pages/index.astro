@@ -84,7 +84,7 @@ const hasPreviews = chapters.some((chapter) => chapter.isPreview);
             // )
           }
         </section>
-        <details class="credits">
+        <details class="credits" data-credits>
           <summary>Créditos <span aria-hidden="true">+</span></summary>
           <dl>
             {
@@ -114,4 +114,17 @@ const hasPreviews = chapters.some((chapter) => chapter.isPreview);
   import { initHero } from "../lib/hero";
   const hero = document.querySelector<HTMLElement>("[data-hero]");
   if (hero) initHero(hero);
+
+  const creditsSection = document.querySelector<HTMLDetailsElement>("[data-credits]");
+  creditsSection?.addEventListener("toggle", () => {
+    if (!creditsSection.open) return;
+    requestAnimationFrame(() => {
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      });
+    });
+  });
 </script>

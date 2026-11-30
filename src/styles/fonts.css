@@ -11,7 +11,7 @@
      font-display: swap;
    }
 
-   Use "Mi Fuente" in theme.css for the UI and/or data/typefaces.ts for specimens.
+   Use "Mi Fuente" in theme.css to apply the font to the site UI.
    For a variable font, declare its actual weight range, e.g. 100 900.
    The current Adobe kit is configured in config/site.ts; no font files are bundled.
 */

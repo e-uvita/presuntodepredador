@@ -32,7 +32,7 @@ export const chapters: Chapter[] = [
     number: "1",
     title: "Ventral Body Upward Movement",
     summary:
-      "Una <em>buza</em> descubre que los tiburones utilizan ciertos movimientos para <strong>reconocerse y comunicarse</strong> en puntos específicos del arrecife, convirtiéndolos en espacios de <strong>encuentro y reconocimiento social</strong>.",
+      "A partir de sus años de observación en los arrecifes, <em>Inés Arriaga</em> descubre que los tiburones utilizan ciertos movimientos para <strong>reconocerse y comunicarse</strong> en puntos específicos, convirtiéndolos en espacios de <strong>encuentro y reconocimiento social</strong>.",
     posterSrc: asset("media/images/episode-1.webp"),
   },
   {
@@ -42,7 +42,7 @@ export const chapters: Chapter[] = [
     number: "2",
     title: "Tail Slap",
     summary:
-      "Una <em>buza</em> descubre que los tiburones blancos utilizan los golpes de sus aletas para <strong>comunicarse, coordinarse y compartir el alimento</strong>, revelando una forma de inteligencia colectiva basada en <strong>acuerdos y cooperación</strong>, más que en la competencia.",
+      "Durante sus encuentros con tiburones blancos, <em>Inés Arriaga</em> descubre que utilizan los golpes de sus aletas para <strong>comunicarse, coordinarse y compartir el alimento</strong>, revelando una forma de inteligencia colectiva basada en <strong>acuerdos y cooperación</strong>, más que en la competencia.",
     posterSrc: asset("media/images/episode-2.webp"),
   },
   {
@@ -52,7 +52,7 @@ export const chapters: Chapter[] = [
     number: "3",
     title: "Ampollas de Lorenzini",
     summary:
-      "Una <em>buza</em> observa cómo los tiburones utilizan sus <strong>ampollas de Lorenzini</strong> para explorar las jaulas de buceo y descubre que, lejos de actuar por instinto, investigan lo desconocido y <strong>comparten información</strong> para comprenderlo colectivamente.",
+      "<em>Inés Arriaga</em> observa cómo los tiburones utilizan sus <strong>ampollas de Lorenzini</strong> para explorar las jaulas de buceo y descubre que, lejos de actuar por instinto, investigan lo desconocido y <strong>comparten información</strong> para comprenderlo colectivamente.",
     posterSrc: asset("media/images/episode-3.webp"),
   },
 ];

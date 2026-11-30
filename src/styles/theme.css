@@ -42,14 +42,13 @@
   --text-xs: 0.8rem; /* Móvil y escritorio: botones «Episodios» y «Tipografía», roles de créditos y etiquetas pequeñas. */
   --text-sm: 0.8rem; /* Móvil y escritorio: año, número de episodios, contadores y aviso de videos de muestra. */
   --text-md: 0.8rem; /* Móvil y escritorio: descripciones y duración en las tarjetas de episodios. */
-  --text-lg: 0.8rem; /* Móvil y escritorio: nombres en créditos, enlaces entre episodios y controles de tipografía. */
+  --text-lg: 0.8rem; /* Móvil y escritorio: nombres en créditos y enlaces entre episodios. */
   --text-xl: 1rem; /* Móvil y escritorio: sinopsis en móvil y etiquetas pequeñas del reproductor. */
   --text-base: 1rem; /* Móvil y escritorio: texto general del sitio y avisos del reproductor. */
   --text-emphasis: 1.4rem; /* Móvil y escritorio: título «Créditos» y control redondo principal del reproductor. */
   --text-mobile-title: 1.65rem; /* Móvil: botón «Ver episodio» y títulos de las tarjetas. */
   --text-section-heading: clamp(1.9rem, 2.5vw, 2.8rem); /* Adaptable a móvil y escritorio: títulos «Sinopsis» y «Episodios». */
   --text-episode-heading: clamp(1.6rem, 2.1vw, 2.5rem); /* Adaptable a móvil y escritorio: títulos de las tarjetas de episodios. */
-  --text-typography-heading: clamp(3rem, 9vw, 8rem); /* Adaptable a móvil y escritorio: título principal de «Tipografía». */
   --text-hero-tagline: clamp(1.1rem, 0.95vw, 1rem); /* Adaptable a móvil y escritorio: párrafo de bienvenida bajo el título principal. */
   --text-watch-button: clamp(1.7rem, 1.7vw, 0.8rem); /* Móvil y escritorio: botón «Ver episodio». */
   --text-synopsis: clamp(0.9rem, 1vw, 1.12rem); /* Adaptable a móvil y escritorio: párrafos de la sinopsis. */

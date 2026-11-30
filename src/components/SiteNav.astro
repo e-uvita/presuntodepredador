@@ -3,7 +3,7 @@ import Brand from "./Brand.astro";
 import Icon from "./Icon.astro";
 import { asset } from "../lib/paths";
 interface Props {
-  active?: "series" | "typography";
+  active?: "series";
 }
 const { active } = Astro.props;
 ---
@@ -16,11 +16,6 @@ const { active } = Astro.props;
       href={`${asset("")}#episodios`}
       aria-current={active === "series" ? "page" : undefined}
       >Episodios <Icon name="down" /></a
-    >
-    <a
-      class="hero__nav-link"
-      href={asset("tipografia/")}
-      aria-current={active === "typography" ? "page" : undefined}>Tipografía</a
     >
   </div>
 </nav>
