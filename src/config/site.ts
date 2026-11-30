@@ -6,7 +6,7 @@ export const site = {
   tagline: "El tiburón que <strong>existe</strong> y el que <strong>imaginamos</strong>.",
   year: 2026,
   description:
-    "Tres narraciones desde el océano que cuestionan nuestra forma de mirar a los tiburones. Un proyecto de Elizabeth Lezama Jacinto.",
+    "Tres narraciones desde el océano que cuestionan nuestra forma de mirar a los tiburones.",
   heroImage: asset("media/images/ocean.webp"),
   heroImageAlt: "Tiburones nadando juntos en el azul del océano",
   branding: {
