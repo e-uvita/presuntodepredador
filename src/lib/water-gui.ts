@@ -20,6 +20,7 @@ const ranges: Record<keyof WaterParams, [number, number, number]> = {
   hoverRipple: [0, 4, 0.05],
   hoverZone: [0, 300, 1],
   hoverEase: [0.5, 20, 0.1],
+  pointerFriction: [0, 1, 0.01],
 };
 
 const labels: Record<keyof WaterParams, string> = {
@@ -34,6 +35,7 @@ const labels: Record<keyof WaterParams, string> = {
   hoverRipple: "Cursor · ondas",
   hoverZone: "Cursor · zona (px)",
   hoverEase: "Cursor · suavizado",
+  pointerFriction: "Cursor · fricción",
 };
 
 let guiPromise: Promise<GUI> | undefined;

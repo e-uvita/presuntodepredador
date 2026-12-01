@@ -35,7 +35,7 @@ Abre la URL local que Astro imprima en la terminal (por defecto `http://localhos
 
 ## Capítulos y medios
 
-Los medios locales viven en `public/media/`: `video/episode-demo.mp4` e imágenes `images/ocean.webp`, `images/episode-1.webp`, `images/episode-2.webp`, `images/episode-3.webp`. Audio y subtítulos finales aún no están presentes. La muestra es un vídeo silencioso de 120 s, convertido de EAC a equirectangular 2:1, de unos 6.9 MB.
+Los medios locales viven en `public/media/`: `video/episode-demo.mp4` e imágenes `images/ocean.webp`, `images/episode-1.webp`, `images/episode-2.webp`, `images/episode-3.webp`. El audio final aún no está presente. Los subtítulos SRT viven en `public/transcripciones/` (`TIBURONES PT. 1-3`, generados con `audio-subtitles-generator/`, junto con sus `.txt` y `.json`) y cada capítulo los enlaza mediante `transcription()` en `src/data/chapters.ts`. La muestra es un vídeo silencioso de 120 s, convertido de EAC a equirectangular 2:1, de unos 6.9 MB.
 
 Para convertir un capítulo de muestra en final, reemplaza en `src/data/chapters.ts` los valores heredados de `preview`. Conserva el contenido editorial real y configura el objeto así:
 

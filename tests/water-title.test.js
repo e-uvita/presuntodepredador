@@ -37,3 +37,19 @@ test("safe area covers the largest wave and shrinks vertically per line", () => 
   expect(two.y).toBeCloseTo(one.y / 2);
   expect(waterBleed({ ...params, hoverStrength: 0 }, 1, 3).x).toBeCloseTo(params.amplitude);
 });
+
+test("pointer friction is configurable and clamped to the 0–1 range", () => {
+  expect(resolveWaterParams(element({}), 1).pointerFriction).toBe(0.82);
+  expect(
+    resolveWaterParams(element({ "data-water-pointer-friction": "0.4" }), 1)
+      .pointerFriction,
+  ).toBe(0.4);
+  expect(
+    resolveWaterParams(element({ "data-water-pointer-friction": "2" }), 1)
+      .pointerFriction,
+  ).toBe(1);
+  expect(
+    resolveWaterParams(element({ "data-water-pointer-friction": "-1" }), 1)
+      .pointerFriction,
+  ).toBe(0);
+});

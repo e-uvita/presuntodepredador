@@ -24,9 +24,16 @@ const preview = {
   isPreview: true,
 };
 
+// Subtítulos SRT generados con audio-subtitles-generator en public/transcripciones/.
+// Cada capítulo apunta a su parte; el nombre se codifica porque incluye espacios.
+const transcription = (name: string) => ({
+  subtitlesSrc: asset(`transcripciones/${encodeURIComponent(name)}.srt`),
+});
+
 export const chapters: Chapter[] = [
   {
     ...preview,
+    ...transcription("TIBURONES PT. 1"),
     slug: "ventral-body-upward-movement",
     durationLabel: "1:43 min",
     number: "1",
@@ -37,6 +44,7 @@ export const chapters: Chapter[] = [
   },
   {
     ...preview,
+    ...transcription("TIBURONES PT. 2"),
     slug: "tail-slap",
     durationLabel: "1:59 min",
     number: "2",
@@ -47,6 +55,7 @@ export const chapters: Chapter[] = [
   },
   {
     ...preview,
+    ...transcription("TIBURONES PT. 3"),
     slug: "ampollas-de-lorenzini",
     durationLabel: "2:40 min",
     number: "3",

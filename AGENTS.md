@@ -33,7 +33,8 @@ Antes de añadir otra fuente de verdad, busca primero la configuración existent
 
 - El prefijo de publicación es `/presuntodepredador`; genera rutas internas mediante el helper del proyecto.
 - Los medios de episodios viven bajo `public/media/`. Distingue vídeo plano, equirectangular y EAC antes de configurar proyección; no muestres medios planos como esfera.
-- El vídeo demo actual es una muestra silenciosa de 120 s. No implica que audio ni subtítulos finales estén presentes.
+- El vídeo demo actual es una muestra silenciosa de 120 s. No implica que el audio final esté presente.
+- Los subtítulos SRT de cada capítulo viven en `public/transcripciones/` (`TIBURONES PT. N.srt`, con `.txt` y `.json` del mismo nombre) y se enlazan con `transcription()` en `src/data/chapters.ts`. Sus tiempos corresponden al audio final, no al vídeo demo.
 - Guarda las fuentes con licencia y sus archivos locales en `public/fonts/`; los tokens de fuentes afectan el sitio, mientras que el título delineado SVG se sustituye aparte.
 - Usa los PNG de `docs/design/` como referencia local. Si falta el activo original necesario, avanza en tareas independientes y pide el original al dueño; no conviertas una aproximación en marca oficial.
 

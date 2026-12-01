@@ -34,6 +34,8 @@ export interface WaterParams {
   hoverZone: number;
   /** How fast the pointer influence fades in and out. */
   hoverEase: number;
+  /** Pointer smoothing: 0 follows immediately, 1 holds its current position. */
+  pointerFriction: number;
 }
 
 export const waterDefaults: WaterParams = {
@@ -48,6 +50,7 @@ export const waterDefaults: WaterParams = {
   hoverRipple: 1,
   hoverZone: 48,
   hoverEase: 5,
+  pointerFriction: 0.82,
 };
 
 // Two-line titles are twice as tall: per-line wave coordinates keep the crest
@@ -73,12 +76,14 @@ function readAttributes(root: HTMLElement, prefix: string) {
 }
 
 export function resolveWaterParams(root: HTMLElement, lines: number): WaterParams {
-  return {
+  const params = {
     ...waterDefaults,
     ...readAttributes(root, ""),
     ...(lines > 1 ? waterMultilineDefaults : {}),
     ...(lines > 1 ? readAttributes(root, "multiline-") : {}),
   };
+  params.pointerFriction = Math.max(0, Math.min(1, params.pointerFriction));
+  return params;
 }
 
 /** Safe area per side, in element-relative units, for the given params. */
@@ -208,6 +213,7 @@ export function initWaterTitle(root: HTMLElement): WaterTitle {
   let height = 0;
   let bleed = { x: 0, y: 0 };
   let pointer = [0.5, 0.5];
+  let pointerTarget = [0.5, 0.5];
   let hover = 0;
   let hoverTarget = 0;
   let texture: WebGLTexture | null = null;
@@ -245,6 +251,12 @@ export function initWaterTitle(root: HTMLElement): WaterTitle {
     lastTime = time;
     const params = instance.params;
     hover += (hoverTarget - hover) * Math.min(1, delta * params.hoverEase);
+    const friction = Math.max(0, Math.min(1, params.pointerFriction));
+    const pointerLerp = 1 - Math.pow(friction, delta * 60);
+    pointer[0] =
+      pointer[0]! + (pointerTarget[0]! - pointer[0]!) * pointerLerp;
+    pointer[1] =
+      pointer[1]! + (pointerTarget[1]! - pointer[1]!) * pointerLerp;
     gl!.uniform1f(locations.time, time);
     gl!.uniform2f(locations.bleed, bleed.x, bleed.y);
     gl!.uniform1f(locations.aspect, width / Math.max(height, 1));
@@ -407,7 +419,7 @@ export function initWaterTitle(root: HTMLElement): WaterTitle {
     if (!inside) return;
     const rect = root.getBoundingClientRect();
     // Texture rows are flipped (UNPACK_FLIP_Y), so y grows upwards.
-    pointer = [
+    pointerTarget = [
       (event.clientX - rect.left) / Math.max(rect.width, 1),
       1 - (event.clientY - rect.top) / Math.max(rect.height, 1),
     ];
