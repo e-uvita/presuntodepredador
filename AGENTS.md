@@ -26,6 +26,7 @@ Este archivo es la fuente única de instrucciones del repositorio. Léelo antes 
 | Muestras tipográficas                                                 | `src/components/typography/TypeSpecimen.astro`, `src/lib/typography.ts`, `src/styles/typography.css`, `src/pages/tipografia.astro` |
 | Rutas compatibles con el prefijo del sitio                            | `src/lib/paths.ts`                                                                                                                 |
 | Reproductor panorámico                                                | `src/components/PanoramaPlayer.astro`, `src/lib/player.ts`                                                                         |
+| Autoplay, fundido de audio y paso entre capítulos sin recarga        | `src/lib/audio-fade.ts`, `src/lib/chapter-navigation.ts` (reutilizan `<video>`/`<audio>` para conservar el permiso de sonido)     |
 
 Antes de añadir otra fuente de verdad, busca primero la configuración existente. Separa contenido (`src/data`), comportamiento (`src/lib` y componentes) y presentación (`src/styles`). No dupliques datos de episodios ni tokens visuales.
 

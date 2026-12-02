@@ -38,8 +38,12 @@ const markSvg = readFileSync(
   <video
     src={chapter.videoSrc}
     poster={chapter.posterSrc}
+    muted
     playsinline
     webkit-playsinline
+    x5-playsinline
+    disablepictureinpicture
+    controlslist="nofullscreen nodownload noremoteplayback"
     preload="metadata"
     aria-label={`Video: ${chapter.title}`}></video>
   <canvas hidden aria-hidden="true"></canvas>
@@ -206,6 +210,8 @@ const markSvg = readFileSync(
     height: 100dvh;
     overflow: hidden;
     background: var(--player-background);
+    /* Sin zoom por doble toque: cada toque llega como un clic inmediato. */
+    touch-action: manipulation;
     color: var(--paper);
     isolation: isolate;
   }
@@ -216,6 +222,18 @@ const markSvg = readFileSync(
     width: 100%;
     height: 100%;
     object-fit: contain;
+  }
+  /* Pantalla completa sin el reproductor nativo (iPhone no ofrece la API para
+     elementos): el reproductor ocupa la ventana y la página deja de desplazarse. */
+  .player[data-immersive="true"] {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+  }
+  :global(html.player-immersive),
+  :global(html.player-immersive body) {
+    overflow: hidden;
+    overscroll-behavior: none;
   }
   .player[data-projection="equirectangular"] video {
     object-fit: cover;
