@@ -4,22 +4,51 @@ export function initHero(root: HTMLElement) {
   const synopsis = document.querySelector<HTMLElement>("#sinopsis");
   let scrollGestureHandled = false;
   let touchStartY = 0;
+  let resizeTimer = 0;
 
-  function moveToSynopsis() {
+  function setHeroHeight() {
+    root.style.setProperty("--hero-height", `${window.innerHeight}px`);
+  }
+
+  function moveToSynopsis(force = false) {
     if (
       !synopsis ||
-      scrollGestureHandled ||
-      Math.abs(root.getBoundingClientRect().top) > 2
+      (scrollGestureHandled && !force) ||
+      (!force && Math.abs(root.getBoundingClientRect().top) > 2)
     ) {
       return false;
     }
     scrollGestureHandled = true;
-    synopsis.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({
+      top: synopsis.getBoundingClientRect().top + window.scrollY,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
     window.setTimeout(() => {
       scrollGestureHandled = false;
     }, 900);
     return true;
   }
+
+  const synopsisButton = root.querySelector<HTMLAnchorElement>(
+    'a[href="#sinopsis"]',
+  );
+  const onSynopsisClick = (event: MouseEvent) => {
+    if (!moveToSynopsis(true)) return;
+    event.preventDefault();
+    if (window.location.hash !== "#sinopsis") {
+      history.pushState(null, "", "#sinopsis");
+    }
+  };
+  const onResize = () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(setHeroHeight, 150);
+  };
+
+  setHeroHeight();
+  synopsisButton?.addEventListener("click", onSynopsisClick);
+  window.addEventListener("resize", onResize, { passive: true });
 
   const onWheel = (event: WheelEvent) => {
     if (event.deltaY > 0 && moveToSynopsis()) event.preventDefault();
@@ -80,6 +109,7 @@ export function initHero(root: HTMLElement) {
   document.addEventListener("visibilitychange", update);
   window.addEventListener("pagehide", (event) => {
     if (event.persisted) return;
+    window.clearTimeout(resizeTimer);
     cancelAnimationFrame(frame);
     observer.disconnect();
     water?.dispose();
@@ -88,6 +118,8 @@ export function initHero(root: HTMLElement) {
     root.removeEventListener("wheel", onWheel);
     root.removeEventListener("touchstart", onTouchStart);
     root.removeEventListener("touchmove", onTouchMove);
+    synopsisButton?.removeEventListener("click", onSynopsisClick);
+    window.removeEventListener("resize", onResize);
   });
   update();
 }

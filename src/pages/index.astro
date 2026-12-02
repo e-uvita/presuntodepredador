@@ -46,6 +46,14 @@ const hasPreviews = chapters.some((chapter) => chapter.isPreview);
           >
             Sinopsis <Icon name="plus" />
           </a>
+          <div class="share-action">
+            <button class="watch-button watch-button--secondary" type="button" data-share>
+              Compartir <Icon name="share" />
+            </button>
+            <span class="share-feedback" data-share-feedback role="status" aria-live="polite" hidden>
+              Link copiado
+            </span>
+          </div>
         </div>
       </div>
     </header>
@@ -126,5 +134,64 @@ const hasPreviews = chapters.some((chapter) => chapter.isPreview);
           : "smooth",
       });
     });
+  });
+
+  const shareButton = document.querySelector<HTMLButtonElement>("[data-share]");
+  const shareFeedback = document.querySelector<HTMLElement>("[data-share-feedback]");
+  let shareFeedbackTimer = 0;
+  const copyLink = async () => {
+    const url = window.location.href;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        return;
+      } catch {
+        // Use the selection-based fallback if clipboard permission is denied.
+      }
+    }
+
+    const input = document.createElement("textarea");
+    input.value = url;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.append(input);
+    input.select();
+    const copied = document.execCommand("copy");
+    input.remove();
+    if (!copied) throw new Error("No se pudo copiar el enlace.");
+  };
+
+  shareButton?.addEventListener("click", async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: document.title, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await copyLink();
+      if (!shareFeedback) return;
+      shareFeedback.textContent = "Link copiado";
+      shareFeedback.hidden = false;
+      window.clearTimeout(shareFeedbackTimer);
+      shareFeedbackTimer = window.setTimeout(() => {
+        shareFeedback.hidden = true;
+      }, 3000);
+    } catch {
+      if (shareFeedback) {
+        shareFeedback.textContent = "No se pudo copiar el link";
+        shareFeedback.hidden = false;
+        window.clearTimeout(shareFeedbackTimer);
+        shareFeedbackTimer = window.setTimeout(() => {
+          shareFeedback.hidden = true;
+          shareFeedback.textContent = "Link copiado";
+        }, 3000);
+      }
+    }
   });
 </script>

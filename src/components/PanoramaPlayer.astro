@@ -31,6 +31,7 @@ const markSvg = readFileSync(
   data-subtitles={chapter.subtitlesSrc}
   data-loop={String(Boolean(chapter.loopVideo))}
   data-next-href={nextChapter ? chapterHref(nextChapter.slug) : undefined}
+  data-home-href={homeHref.split("#", 1)[0]}
   tabindex="0"
   aria-label={`Reproductor: ${chapter.title}`}
 >
@@ -40,7 +41,6 @@ const markSvg = readFileSync(
     playsinline
     webkit-playsinline
     preload="metadata"
-    autoplay
     aria-label={`Video: ${chapter.title}`}></video>
   <canvas hidden aria-hidden="true"></canvas>
   <audio hidden preload="metadata"></audio>
@@ -71,6 +71,22 @@ const markSvg = readFileSync(
     </div>
     <p class="paused-info__status">En pausa</p>
   </section>
+  {
+    !nextChapter && (
+      <section class="ending-credits" data-ending-credits hidden aria-hidden="true">
+        <div class="ending-credits__copy">
+          <p class="ending-credits__eyebrow">Fin de la serie</p>
+          <h2>Créditos</h2>
+          <p>
+            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean
+            vitae justo nec erat consequat consequat. Sed at tellus vel sapien
+            posuere feugiat.
+          </p>
+          <p data-credits-countdown>Volverás al inicio en 15 segundos.</p>
+        </div>
+      </section>
+    )
+  }
   <div class="subtitle"></div>
   <div class="notice" data-notice hidden>
     <p data-status role="status"></p>
@@ -281,6 +297,40 @@ const markSvg = readFileSync(
     bottom: clamp(1rem, 2vw, 2rem);
     margin: 0;
     font: 500 1rem/1.2 var(--font-body, Georgia, serif);
+  }
+  .ending-credits {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 8rem var(--player-safe);
+    background: linear-gradient(
+      90deg,
+      rgb(20 25 48 / 94%) 0%,
+      rgb(20 25 48 / 78%) 62%,
+      rgb(20 25 48 / 34%) 100%
+    );
+  }
+  .ending-credits__copy {
+    width: min(100%, 48rem);
+  }
+  .ending-credits__eyebrow {
+    margin-bottom: 0.8rem;
+    font: 600 0.8rem/1.2 var(--font-body, Georgia, serif);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .ending-credits h2 {
+    margin-bottom: 1.25rem;
+    font-size: clamp(3rem, 8vw, 7rem);
+  }
+  .ending-credits__copy p + p {
+    margin-top: 1.25rem;
+  }
+  .ending-credits [data-credits-countdown] {
+    font-size: 0.9rem;
+    opacity: 0.8;
   }
   .round {
     display: grid;
@@ -617,6 +667,16 @@ const markSvg = readFileSync(
     }
     .paused-info__summary {
       font-size: 1rem;
+    }
+    .ending-credits {
+      align-items: flex-end;
+      padding: 1.25rem var(--player-safe) 7.5rem;
+      background: linear-gradient(
+        0deg,
+        rgb(20 25 48 / 96%) 0%,
+        rgb(20 25 48 / 76%) 70%,
+        rgb(20 25 48 / 12%) 100%
+      );
     }
     .back {
       gap: 0.55rem;

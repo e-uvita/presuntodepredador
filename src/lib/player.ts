@@ -25,6 +25,8 @@ export function initPlayers() {
       const retry = root.querySelector<HTMLButtonElement>("[data-retry]")!;
       const pausedInfo = root.querySelector<HTMLElement>("[data-paused-info]");
       const pausedTitle = pausedInfo?.querySelector<HTMLElement>("[data-water-title]");
+      const endingCredits = root.querySelector<HTMLElement>("[data-ending-credits]");
+      const creditsCountdown = endingCredits?.querySelector<HTMLElement>("[data-credits-countdown]");
       const separate = Boolean(root.dataset.audio);
       const hasAudio = separate || root.dataset.hasAudio === "true";
       const master = separate ? audio : video;
@@ -42,6 +44,9 @@ export function initPlayers() {
       let hintTimer = 0;
       let hintFadeTimer = 0;
       let hintStartedAt = 0;
+      let introPending = true;
+      let creditsTimer = 0;
+      let creditsCountdownTimer = 0;
       // The hint starts as a prominent intro and, once it has been seen for
       // a few seconds of playback, settles into a discreet label at the top.
       const hintIntroDuration = 3000;
@@ -49,6 +54,7 @@ export function initPlayers() {
       let panoramaReady = false;
       video.controls = false;
       video.playsInline = true;
+      video.autoplay = false;
       if (!hasAudio) video.muted = true;
       controls.hidden = false;
       video.loop = root.dataset.loop === "true";
@@ -135,7 +141,13 @@ export function initPlayers() {
         hintTimer = window.setTimeout(settleHint, hintRemaining);
       };
       const revealControls = () => {
-        if (master.paused && pausedInfo && !pausedInfo.hidden) hidePausedInfo();
+        if (
+          master.paused &&
+          !introPending &&
+          pausedInfo &&
+          !pausedInfo.hidden
+        )
+          hidePausedInfo();
         delete root.dataset.controlsHidden;
         if (!master.paused && panoramaReady) startHintCountdown();
         window.clearTimeout(controlsIdleTimer);
@@ -176,6 +188,7 @@ export function initPlayers() {
       root.addEventListener("keydown", revealControls);
       root.addEventListener("focusin", revealControls);
       revealControls();
+      showPausedInfo();
       if (separate) {
         audio.src = root.dataset.audio!;
         video.muted = true;
@@ -353,6 +366,7 @@ export function initPlayers() {
         revealControls();
       });
       master.addEventListener("play", () => {
+        introPending = false;
         hidePausedInfo();
         revealControls();
         startHintCountdown();
@@ -365,8 +379,25 @@ export function initPlayers() {
         video.pause();
         stopRendering();
         update();
-        // Continue the series without an intermediate screen.
-        if (nextHref) window.location.assign(nextHref);
+        if (nextHref) {
+          window.location.assign(nextHref);
+          return;
+        }
+        if (!endingCredits) return;
+        endingCredits.hidden = false;
+        endingCredits.setAttribute("aria-hidden", "false");
+        if (creditsCountdown) {
+          let remaining = 15;
+          creditsCountdown.textContent = `Volverás al inicio en ${remaining} segundos.`;
+          creditsCountdownTimer = window.setInterval(() => {
+            remaining -= 1;
+            if (creditsCountdown)
+              creditsCountdown.textContent = `Volverás al inicio en ${remaining} segundos.`;
+          }, 1000);
+        }
+        creditsTimer = window.setTimeout(() => {
+          window.location.assign(root.dataset.homeHref || "/");
+        }, 15000);
       });
       document.addEventListener(
         "visibilitychange",
@@ -618,6 +649,8 @@ export function initPlayers() {
           window.clearTimeout(controlsIdleTimer);
           window.clearTimeout(hintTimer);
           window.clearTimeout(hintFadeTimer);
+          window.clearTimeout(creditsTimer);
+          window.clearInterval(creditsCountdownTimer);
           stopPausedTitle();
           titleWater?.dispose();
           video.pause();

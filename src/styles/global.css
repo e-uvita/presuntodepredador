@@ -138,7 +138,7 @@ h3 {
 }
 
 .hero {
-  min-height: clamp(640px, 100svh, 1200px);
+  height: var(--hero-height, 100vh);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -249,6 +249,22 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: clamp(0.75rem, 2vw, 1.5rem);
+}
+.share-action {
+  position: relative;
+}
+.share-feedback {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.65rem);
+  z-index: 1;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 .watch-button {
   display: inline-flex;
@@ -538,9 +554,6 @@ h3 {
   }
 }
 @media (max-width: 600px) {
-  .hero {
-    min-height: clamp(560px, 100svh, 950px);
-  }
   .hero__poster {
     object-position: 53% center;
   }
@@ -654,11 +667,11 @@ h3 {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .hero {
-    min-height: 430px;
+  .hero__nav {
+    padding: 0.75rem;
   }
   .hero__title {
-    margin-top: 1rem;
+    margin-top: 0.5rem;
   }
   .water-title {
     width: 56%;
@@ -670,6 +683,9 @@ h3 {
   }
   .hero__actions {
     gap: 0.75rem;
+  }
+  .hero__bottom {
+    padding-block: 1rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
