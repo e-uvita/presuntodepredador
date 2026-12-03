@@ -31,6 +31,7 @@
     #12121d 100%
   );
   --player-background: #141930; /* Fondo detrás del video panorámico y el canvas. */
+  --player-chromatic-aberration: 0.012; /* Aberración cromática del 360°: dispersión en los bordes de la vista (0 la desactiva; ~0.004 equivale a la del agua). */
   --player-shade: linear-gradient(transparent 58%, rgb(0 0 35 / 45%)); /* Oscurece la parte inferior del video para hacer legibles los controles. */
   --media-placeholder: #141930; /* Fondo provisional mientras no está disponible el medio o la imagen del episodio. */
   --overlay: rgb(0 0 0 / 55%); /* Capa oscura intermedia para mejorar la lectura sobre imágenes. */

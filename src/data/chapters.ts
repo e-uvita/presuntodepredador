@@ -1,4 +1,5 @@
 import { asset } from "../lib/paths";
+import { cloudinaryVideo } from "../lib/cloudinary";
 
 export interface Chapter {
   slug: string;
@@ -8,7 +9,8 @@ export interface Chapter {
   videoSrc: string;
   posterSrc: string;
   durationLabel: string;
-  projection: "flat" | "equirectangular";
+  /** "eac": cubemap equiangular 3×2 (YouTube/AirPano), se dibuja sin convertir. */
+  projection: "flat" | "equirectangular" | "eac";
   hasAudio: boolean;
   isPreview: boolean;
   audioSrc?: string;
@@ -16,13 +18,14 @@ export interface Chapter {
   loopVideo?: boolean;
 }
 
-// Replace these shared preview media with the final episodes when available.
-const preview = {
-  videoSrc: asset("media/video/episode-demo.mp4"),
-  projection: "equirectangular" as const,
-  hasAudio: false,
-  isPreview: true,
-};
+// Episodios finales en Cloudinary: EAC 3×2 1920×1080 (AirPano), H.264 + AAC
+// estéreo, ~90–100 MB cada uno. Se dibujan sin convertir (projection "eac").
+const episode = (path: string) => ({
+  videoSrc: cloudinaryVideo(path),
+  projection: "eac" as const,
+  hasAudio: true,
+  isPreview: false,
+});
 
 // Subtítulos SRT generados con audio-subtitles-generator en public/transcripciones/.
 // Cada capítulo apunta a su parte; el nombre se codifica porque incluye espacios.
@@ -32,7 +35,7 @@ const transcription = (name: string) => ({
 
 export const chapters: Chapter[] = [
   {
-    ...preview,
+    ...episode("v1796333590/1-Ventral-Body-Upward-Movement_i36xca.mp4"),
     ...transcription("TIBURONES PT. 1"),
     slug: "ventral-body-upward-movement",
     durationLabel: "1:43 min",
@@ -43,7 +46,7 @@ export const chapters: Chapter[] = [
     posterSrc: asset("media/images/episode-1.webp"),
   },
   {
-    ...preview,
+    ...episode("v1796332817/2-Tail-Slap_sdexfc.mp4"),
     ...transcription("TIBURONES PT. 2"),
     slug: "tail-slap",
     durationLabel: "1:59 min",
@@ -54,7 +57,7 @@ export const chapters: Chapter[] = [
     posterSrc: asset("media/images/episode-2.webp"),
   },
   {
-    ...preview,
+    ...episode("v1796333275/3-Ampollas-Lorenzini_t7mnwq.mp4"),
     ...transcription("TIBURONES PT. 3"),
     slug: "ampollas-de-lorenzini",
     durationLabel: "2:40 min",

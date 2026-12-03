@@ -1,5 +1,9 @@
 import { cueAtTime, parseSrt, type SubtitleCue } from "./srt-parser";
 import { initWaterTitle } from "./water-title";
+import {
+  panoramaFragmentShader,
+  panoramaVertexShader,
+} from "./panorama-shader";
 import { fadeInAudio, muteAudio, resumeAudio } from "./audio-fade";
 import {
   goToChapter,
@@ -636,7 +640,8 @@ function mountPlayer(
           captions.title = "Subtítulos no disponibles";
         }
       });
-  if (root.dataset.projection === "equirectangular") {
+  const projection = root.dataset.projection;
+  if (projection === "equirectangular" || projection === "eac") {
     const badge = root.querySelector<HTMLElement>(".badge")!;
     const fallback = () => {
       panoramaReady = false;
@@ -653,7 +658,8 @@ function mountPlayer(
       .then((THREE) => {
         let renderer: import("three").WebGLRenderer;
         try {
-          renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+          // Sin MSAA: un triángulo a pantalla completa no tiene bordes que suavizar.
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
         } catch {
           fallback();
           return;
@@ -664,12 +670,52 @@ function mountPlayer(
         }
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
-        const geometry = new THREE.SphereGeometry(5, 48, 32);
-        geometry.scale(-1, 1, 1);
+        // Un pase: triángulo a pantalla completa; el shader proyecta cada
+        // píxel sobre el vídeo (ver lib/panorama-shader.ts).
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
+        );
         const texture = new THREE.VideoTexture(video);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        const material = new THREE.MeshBasicMaterial({ map: texture });
-        scene.add(new THREE.Mesh(geometry, material));
+        // Valores del vídeo tal cual: sin decodificar/recodificar sRGB.
+        texture.colorSpace = THREE.NoColorSpace;
+        // El equirectangular da la vuelta: el filtrado cruza la costura.
+        if (projection !== "eac") texture.wrapS = THREE.RepeatWrapping;
+        const uniforms = {
+          map: { value: texture },
+          rotation: { value: new THREE.Matrix3() },
+          tanHalfFov: { value: new THREE.Vector2(1, 1) },
+          videoSize: { value: new THREE.Vector2(1920, 1080) },
+          // Intensidad desde el tema (--player-chromatic-aberration); 0 la desactiva.
+          dispersion: {
+            value: Math.max(
+              0,
+              Number.parseFloat(
+                getComputedStyle(root).getPropertyValue(
+                  "--player-chromatic-aberration",
+                ),
+              ) || 0,
+            ),
+          },
+        };
+        const material = new THREE.ShaderMaterial({
+          uniforms,
+          vertexShader: panoramaVertexShader,
+          fragmentShader: panoramaFragmentShader,
+          defines: projection === "eac" ? { EAC: "" } : {},
+          depthTest: false,
+          depthWrite: false,
+        });
+        const panorama = new THREE.Mesh(geometry, material);
+        panorama.frustumCulled = false;
+        scene.add(panorama);
+        const updateVideoSize = () => {
+          if (video.videoWidth && video.videoHeight)
+            uniforms.videoSize.value.set(video.videoWidth, video.videoHeight);
+        };
+        updateVideoSize();
+        video.addEventListener("loadedmetadata", updateVideoSize, { signal });
         let longitude = 180;
         let latitude = 0;
         let frame = 0;
@@ -686,6 +732,8 @@ function mountPlayer(
             Math.cos(phi),
             Math.sin(phi) * Math.sin(theta),
           );
+          camera.updateMatrixWorld();
+          uniforms.rotation.value.setFromMatrix4(camera.matrixWorld);
           renderer.render(scene, camera);
         };
         renderOnce = render;
@@ -728,6 +776,8 @@ function mountPlayer(
           renderer.setSize(root.clientWidth, root.clientHeight, false);
           camera.aspect = root.clientWidth / Math.max(root.clientHeight, 1);
           camera.updateProjectionMatrix();
+          const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          uniforms.tanHalfFov.value.set(tanY * camera.aspect, tanY);
           render();
         };
         const observer = new ResizeObserver(resize);
@@ -746,9 +796,19 @@ function mountPlayer(
           },
           { once: true },
         );
-        video.addEventListener("seeked", () => renderOnce(), {
-          signal: lifecycle.signal,
-        });
+        // Tras un seek en pausa, el fotograma nuevo llega a la VideoTexture
+        // cuando el navegador lo presenta, no en "seeked": se renderiza entonces.
+        video.addEventListener(
+          "seeked",
+          () => {
+            if ("requestVideoFrameCallback" in video)
+              video.requestVideoFrameCallback(() => {
+                if (!signal.aborted) renderOnce();
+              });
+            else requestAnimationFrame(() => renderOnce());
+          },
+          { signal },
+        );
         video.addEventListener(
           "loadeddata",
           () => {

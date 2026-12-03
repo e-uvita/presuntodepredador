@@ -38,6 +38,7 @@ const markSvg = readFileSync(
   <video
     src={chapter.videoSrc}
     poster={chapter.posterSrc}
+    crossorigin="anonymous"
     muted
     playsinline
     webkit-playsinline
@@ -55,7 +56,7 @@ const markSvg = readFileSync(
   </a>
   <span class="badge"
     >{
-      chapter.projection === "equirectangular"
+      chapter.projection !== "flat"
         ? "360°"
         : "Video de demostración"
     }</span
@@ -235,7 +236,8 @@ const markSvg = readFileSync(
     overflow: hidden;
     overscroll-behavior: none;
   }
-  .player[data-projection="equirectangular"] video {
+  .player[data-projection="equirectangular"] video,
+  .player[data-projection="eac"] video {
     object-fit: cover;
   }
   video.canvas-video {
