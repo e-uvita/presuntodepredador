@@ -1,6 +1,6 @@
 // Live tuning panel for the water titles. Loaded only when the URL has `?gui`,
 // so dat.gui never ships in the regular bundle path.
-import type { GUI } from "dat.gui";
+import { getGui } from "./gui";
 import {
   resolveWaterParams,
   waterDefaults,
@@ -21,6 +21,16 @@ const ranges: Record<keyof WaterParams, [number, number, number]> = {
   hoverZone: [0, 300, 1],
   hoverEase: [0.5, 20, 0.1],
   pointerFriction: [0, 1, 0.01],
+  depth: [0, 0.4, 0.005],
+  depthScale: [0, 6, 0.05],
+  depthSpeed: [0, 1, 0.01],
+  depthNoise: [0, 1, 0.01],
+  depthFold: [0, 0.1, 0.001],
+  depthShade: [0, 1, 0.01],
+  dofBlur: [0, 16, 0.1],
+  dofFocus: [-1, 1, 0.01],
+  dofRange: [0, 1, 0.01],
+  dofPointer: [0, 1, 0.01],
 };
 
 const labels: Record<keyof WaterParams, string> = {
@@ -36,20 +46,26 @@ const labels: Record<keyof WaterParams, string> = {
   hoverZone: "Cursor · zona (px)",
   hoverEase: "Cursor · suavizado",
   pointerFriction: "Cursor · fricción",
+  depth: "Relieve · profundidad",
+  depthScale: "Relieve · escala",
+  depthSpeed: "Relieve · velocidad",
+  depthNoise: "Relieve · seno ↔ simplex",
+  depthFold: "Relieve · pliegue",
+  depthShade: "Relieve · sombreado",
+  dofBlur: "Enfoque · desenfoque (px)",
+  dofFocus: "Enfoque · plano",
+  dofRange: "Enfoque · rango nítido",
+  dofPointer: "Enfoque · sigue al cursor",
 };
 
-let guiPromise: Promise<GUI> | undefined;
-let count = 0;
+const groups: [string, (keyof WaterParams)[]][] = [
+  ["Agua", ["amplitude", "frequency", "speed", "noiseScale", "noiseStrength", "noiseSpeed"]],
+  ["Cursor", ["hoverRadius", "hoverStrength", "hoverRipple", "hoverZone", "hoverEase", "pointerFriction"]],
+  ["Relieve 3D", ["depth", "depthScale", "depthSpeed", "depthNoise", "depthFold", "depthShade"]],
+  ["Profundidad de campo", ["dofBlur", "dofFocus", "dofRange", "dofPointer"]],
+];
 
-function getGui() {
-  guiPromise ??= import("dat.gui").then(({ GUI }) => {
-    const gui = new GUI({ width: 320 });
-    const container = gui.domElement.parentElement;
-    if (container) container.style.zIndex = "1000";
-    return gui;
-  });
-  return guiPromise;
-}
+let count = 0;
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -77,14 +93,17 @@ export async function addWaterTitleToGui(title: WaterTitle) {
     set líneas(_value: number) {},
   };
   folder.add(info, "líneas").name("Líneas (auto)").listen();
-  const keys = Object.keys(waterDefaults) as (keyof WaterParams)[];
-  for (const key of keys) {
-    const [min, max, step] = ranges[key];
-    folder
-      .add(title.params, key, min, max, step)
-      .name(labels[key])
-      .listen()
-      .onChange(() => title.refresh());
+  for (const [groupName, keys] of groups) {
+    const group = folder.addFolder(groupName);
+    for (const key of keys) {
+      const [min, max, step] = ranges[key];
+      group
+        .add(title.params, key, min, max, step)
+        .name(labels[key])
+        .listen()
+        .onChange(() => title.refresh());
+    }
+    group.open();
   }
   const actions = {
     restablecer: () => title.reset(),

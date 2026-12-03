@@ -24,7 +24,7 @@ Este archivo es la fuente única de instrucciones del repositorio. Léelo antes 
 | Familias tipográficas, capas de muestra y descargas                   | `src/data/typefaces.ts`                                                                                                            |
 | Símbolo compartido                                                    | `src/components/Brand.astro`                                                                                                       |
 | Navegación compartida                                                 | `src/components/SiteNav.astro`                                                                                                     |
-| Título con agua                                                       | `src/components/WaterTitle.astro`, `src/lib/water-title.ts`                                                                        |
+| Título con agua, relieve 3D y profundidad de campo (`data-water-*`, `?gui`) | `src/components/WaterTitle.astro`, `src/lib/water-title.ts`, `src/lib/water-gui.ts` |
 | Muestras tipográficas                                                 | `src/components/typography/TypeSpecimen.astro`, `src/lib/typography.ts`, `src/styles/typography.css`, `src/pages/tipografia.astro` |
 | Rutas compatibles con el prefijo del sitio                            | `src/lib/paths.ts`                                                                                                                 |
 | Reproductor panorámico                                                | `src/components/PanoramaPlayer.astro`, `src/lib/player.ts`                                                                         |

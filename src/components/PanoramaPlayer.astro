@@ -61,6 +61,16 @@ const markSvg = readFileSync(
         : "Video de demostración"
     }</span
   >
+  <button
+    class="round small close"
+    type="button"
+    data-fullscreen-close
+    aria-label="Salir de pantalla completa"
+    title="Salir de pantalla completa"
+    hidden
+  >
+    <Icon name="close" />
+  </button>
   <p class="hint" data-mode="intro" hidden>Arrastra para mirar alrededor</p>
   <section class="paused-info" data-paused-info hidden aria-hidden="true">
     <div class="paused-info__copy">
@@ -224,9 +234,10 @@ const markSvg = readFileSync(
     height: 100%;
     object-fit: contain;
   }
-  /* Pantalla completa sin el reproductor nativo (iPhone no ofrece la API para
-     elementos): el reproductor ocupa la ventana y la página deja de desplazarse. */
-  .player[data-immersive="true"] {
+  /* Pantalla completa (API del navegador, o inmersiva en iPhone, que no la
+     ofrece para elementos): el reproductor ocupa toda la pantalla y la página
+     deja de desplazarse. */
+  .player[data-fullscreen="true"] {
     position: fixed;
     inset: 0;
     z-index: 100;
@@ -442,6 +453,16 @@ const markSvg = readFileSync(
     padding: 0.45rem 0.65rem;
     border-radius: 2rem;
   }
+  /* Cerrar pantalla completa: arriba a la derecha, sólo en ese modo. */
+  .close {
+    position: absolute;
+    z-index: 5;
+    top: var(--player-safe);
+    right: var(--player-safe);
+  }
+  .player[data-fullscreen="true"] .badge {
+    right: calc(var(--player-safe) + 2.75rem + 0.75rem);
+  }
   /* Instrucción de arrastre: primero destacada al centro, luego discreta arriba. */
   .hint {
     position: absolute;
@@ -500,10 +521,12 @@ const markSvg = readFileSync(
   }
   .back,
   .badge,
+  .close,
   .hint,
   .controls {
     transition: opacity 0.2s ease;
   }
+  .player[data-controls-hidden="true"] .close,
   .player[data-controls-hidden="true"] .back,
   .player[data-controls-hidden="true"] .badge,
   .player[data-controls-hidden="true"] .hint[data-mode="compact"],
@@ -613,7 +636,7 @@ const markSvg = readFileSync(
     transition: height 0.15s ease;
     background: linear-gradient(
       to right,
-      var(--ocean-deep) var(--seek-progress, 0%),
+      var(--progress) var(--seek-progress, 0%),
       color-mix(in srgb, var(--paper) 38%, transparent) var(--seek-progress, 0%)
     );
   }
@@ -623,7 +646,7 @@ const markSvg = readFileSync(
     transition: height 0.15s ease;
     background: linear-gradient(
       to right,
-      var(--ocean-deep) var(--seek-progress, 0%),
+      var(--progress) var(--seek-progress, 0%),
       color-mix(in srgb, var(--paper) 38%, transparent) var(--seek-progress, 0%)
     );
   }
@@ -633,7 +656,7 @@ const markSvg = readFileSync(
     height: 0.7rem;
     margin-top: -0.225rem;
     border-radius: 50%;
-    background: var(--ocean-deep);
+    background: var(--progress);
     transition: transform 0.15s ease;
     transform: scale(var(--seek-thumb-scale));
   }
@@ -642,7 +665,7 @@ const markSvg = readFileSync(
     height: 0.7rem;
     border: 0;
     border-radius: 50%;
-    background: var(--ocean-deep);
+    background: var(--progress);
     transition: transform 0.15s ease;
     transform: scale(var(--seek-thumb-scale));
   }

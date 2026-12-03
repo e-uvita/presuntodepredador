@@ -1,0 +1,35 @@
+---
+/**
+ * Página de referencia: /referencia/agua
+ * El efecto a pantalla completa con el panel abierto.
+ * Los ajustes se recuerdan en este navegador; "Copiar valores" los lleva a config.ts.
+ */
+import AguaTiburon from '../../components/AguaTiburon.astro';
+---
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Referencia · agua y tiburón</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main>
+      <AguaTiburon gui guardar class="lienzo" />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  html, body { margin: 0; height: 100%; background: #0e1021; }
+  main { min-height: 100vh; display: grid; place-items: center; }
+  .lienzo { width: min(100vw, 200vh); }
+  /* En pantallas anchas, deja libre la columna del panel (300 px a la derecha) */
+  @media (min-width: 900px) {
+    main { place-items: center start; padding-right: 316px; }
+    .lienzo { width: min(calc(100vw - 316px), 200vh); }
+  }
+</style>

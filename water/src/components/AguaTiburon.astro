@@ -1,0 +1,57 @@
+---
+/**
+ * <AguaTiburon />: el cartel del tiburón mecido por el agua.
+ *
+ *   <AguaTiburon />                                     ← usa config.ts tal cual
+ *   <AguaTiburon config={{ movimiento: { amplitud: 1.4 } }} />  ← cambia solo lo que indiques
+ *   <AguaTiburon gui />                                 ← muestra el panel (o añade ?gui a la URL)
+ */
+import type { AguaConfig, Parcial } from '../lib/agua-tiburon/config';
+
+interface Props {
+  config?: Parcial<AguaConfig>;
+  gui?: boolean;
+  /** Recuerda en el navegador los ajustes del panel (útil en la página de referencia). */
+  guardar?: boolean;
+  class?: string;
+  label?: string;
+}
+const { config = {}, gui = false, guardar = false, class: className, label = 'Silueta de tiburón ondulando con el movimiento del agua' } = Astro.props;
+---
+<div
+  class:list={['agua-tiburon', className]}
+  data-agua-tiburon
+  data-config={JSON.stringify(config)}
+  data-gui={gui ? '1' : undefined}
+  data-guardar={guardar ? '1' : undefined}
+>
+  <canvas role="img" aria-label={label}></canvas>
+  <slot />
+</div>
+
+<style>
+  .agua-tiburon {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    background: #16172a;
+  }
+  .agua-tiburon canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  /* Lo que se ponga dentro del componente queda encima del lienzo */
+  .agua-tiburon > :global(:not(canvas)) {
+    position: relative;
+  }
+</style>
+
+<script>
+  import { montarTodos } from '../lib/agua-tiburon/montar';
+  montarTodos();
+  document.addEventListener('astro:page-load', montarTodos);
+</script>

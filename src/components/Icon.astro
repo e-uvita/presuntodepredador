@@ -11,7 +11,8 @@ interface Props {
     | "fullscreenExit"
     | "down"
     | "plus"
-    | "share";
+    | "share"
+    | "close";
 }
 const { name } = Astro.props;
 ---
@@ -52,4 +53,5 @@ const { name } = Astro.props;
     </>
   )}
   {name === "plus" && <path d="M16 6v20M6 16h20" />}
+  {name === "close" && <path d="M8 8l16 16M24 8 8 24" />}
 </svg>

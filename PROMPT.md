@@ -1,7 +1,7 @@
 Refactoricemos este sitio:
 
 El texto de la pantalla del hero de bienvenida, tiene que tener en lugar de "El tiburón que **existe** y el que **imaginamos**.", debe ir:
-"Los **tiburones** han sido observados y estudiados durante décadas, pero las interpretaciones de sus comportamientos parten de una **mirada humana** que intenta comprender otras formas de vida a través de sus propias categorías. Esta **serie de narraciones** retoma algunos de esos registros científicos para cuestionar los límites de nuestra interpretación. "
+"Los **tiburones** han sido observados y estudiados durante décadas, pero las interpretaciones de sus comportamientos parten de una **mirada humana** que intenta comprender otras formas de vida a través de sus propios comportamientos. Esta **serie de narraciones** retoma algunos de esos registros científicos para cuestionar los límites de nuestra interpretación. "
 Mantén los estilos enriquecidos con negritas e itálicas, el texto de :'El tiburón que **existe** y el que **imaginamos**.' pasa a ser título secundario en lugar de Sinopsis.
 
 El botón de "Más info" debe decir ahora "Sinopsis"

@@ -6,15 +6,37 @@ export function initHero(root: HTMLElement) {
   let touchStartY = 0;
   let resizeTimer = 0;
 
+  const waterTitle = root.querySelector<HTMLElement>("[data-water-title]");
+
   function setHeroHeight() {
     root.style.setProperty("--hero-height", `${window.innerHeight}px`);
+    fitTitle();
+  }
+
+  // The hero's flexible spaces shrink first when the screen is short. If the
+  // content still overflows with them at their minimum, the hero grows (the
+  // CSS never clips it); here the title shrinks by that overflow instead so
+  // the buttons stay on screen, down to a legible minimum.
+  function fitTitle() {
+    if (!waterTitle) return;
+    root.style.removeProperty("--hero-title-max-width");
+    const overflow = root.offsetHeight - window.innerHeight;
+    if (overflow <= 0) return;
+    const { width, height } = waterTitle.getBoundingClientRect();
+    if (!width || !height) return;
+    const minHeight = 3 * Number.parseFloat(getComputedStyle(root).fontSize);
+    const fitted = Math.max(height - overflow, minHeight);
+    root.style.setProperty("--hero-title-max-width", `${Math.floor((fitted * width) / height)}px`);
   }
 
   function moveToSynopsis(force = false) {
     if (
       !synopsis ||
       (scrollGestureHandled && !force) ||
-      (!force && Math.abs(root.getBoundingClientRect().top) > 2)
+      (!force && Math.abs(root.getBoundingClientRect().top) > 2) ||
+      // On short screens the hero grows past the viewport so nothing is cut:
+      // let the gesture scroll normally down to the buttons.
+      (!force && root.offsetHeight > window.innerHeight + 2)
     ) {
       return false;
     }
@@ -47,6 +69,21 @@ export function initHero(root: HTMLElement) {
   };
 
   setHeroHeight();
+  // The fit depends on the height of everything around the title, and that
+  // changes after the first layout: web fonts swap in (font-display: swap)
+  // and rewrap the tagline and buttons, and `document.fonts.ready` can resolve
+  // before they do. Re-fit whenever those elements actually change size, once
+  // per frame. The title is not observed: fitTitle resizes it.
+  let fitFrame = 0;
+  const scheduleFit = () => {
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(fitTitle);
+  };
+  const fitObserver = new ResizeObserver(scheduleFit);
+  root
+    .querySelectorAll(".hero__nav, .hero__tagline, .hero__actions")
+    .forEach((element) => fitObserver.observe(element));
+  window.addEventListener("load", scheduleFit, { once: true });
   synopsisButton?.addEventListener("click", onSynopsisClick);
   window.addEventListener("resize", onResize, { passive: true });
 
@@ -111,6 +148,9 @@ export function initHero(root: HTMLElement) {
     if (event.persisted) return;
     window.clearTimeout(resizeTimer);
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(fitFrame);
+    fitObserver.disconnect();
+    window.removeEventListener("load", scheduleFit);
     observer.disconnect();
     water?.dispose();
     reduceMotion.removeEventListener("change", preferenceChanged);

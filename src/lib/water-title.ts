@@ -10,6 +10,13 @@
 // and `data-water-multiline-<param>` applies only when the text wraps to two or
 // more lines. The resolved line count is exposed as `data-water-lines`.
 // Add `?gui` to the URL to tune the effect live with dat.gui.
+//
+// Depth: besides the 2D water waves, the plane carries a relief (a mix of a
+// sinusoid and 3D simplex noise). Peaks come forward (perspective), the
+// surface slope bends the glyphs and shades them, and a depth-of-field pass
+// blurs what lies away from the focus level, which can follow the pointer.
+
+import { guiRequested } from "./gui";
 
 export interface WaterParams {
   /** Wave displacement, as a fraction of the element width. */
@@ -36,6 +43,26 @@ export interface WaterParams {
   hoverEase: number;
   /** Pointer smoothing: 0 follows immediately, 1 holds its current position. */
   pointerFriction: number;
+  /** Relief perspective: how much the peaks come forward (0–0.5). */
+  depth: number;
+  /** Relief cells per element height. */
+  depthScale: number;
+  /** Relief drift speed. */
+  depthSpeed: number;
+  /** Relief shape: 0 is a sinusoid, 1 is simplex noise. */
+  depthNoise: number;
+  /** Glyph offset along the relief slope, in element heights. */
+  depthFold: number;
+  /** Light and shadow on the relief slopes. */
+  depthShade: number;
+  /** Largest depth-of-field blur, in CSS pixels. */
+  dofBlur: number;
+  /** Relief level in focus, from -1 (back) to 1 (front). */
+  dofFocus: number;
+  /** Relief distance around the focus that stays sharp. */
+  dofRange: number;
+  /** How much the focus moves to the relief under the pointer (0–1). */
+  dofPointer: number;
 }
 
 export const waterDefaults: WaterParams = {
@@ -51,7 +78,20 @@ export const waterDefaults: WaterParams = {
   hoverZone: 48,
   hoverEase: 5,
   pointerFriction: 0.82,
+  depth: 0.06,
+  depthScale: 1.1,
+  depthSpeed: 0.12,
+  depthNoise: 0.7,
+  depthFold: 0.02,
+  depthShade: 0.2,
+  dofBlur: 3,
+  dofFocus: 0.2,
+  dofRange: 0.25,
+  dofPointer: 0.8,
 };
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, value));
 
 // Two-line titles are twice as tall: per-line wave coordinates keep the crest
 // density, and these softer values keep the lines legible and apart.
@@ -82,17 +122,29 @@ export function resolveWaterParams(root: HTMLElement, lines: number): WaterParam
     ...(lines > 1 ? waterMultilineDefaults : {}),
     ...(lines > 1 ? readAttributes(root, "multiline-") : {}),
   };
-  params.pointerFriction = Math.max(0, Math.min(1, params.pointerFriction));
+  params.pointerFriction = clamp(params.pointerFriction, 0, 1);
+  params.depth = clamp(params.depth, 0, 0.5);
+  params.depthNoise = clamp(params.depthNoise, 0, 1);
+  params.dofPointer = clamp(params.dofPointer, 0, 1);
+  params.dofBlur = Math.max(0, params.dofBlur);
   return params;
 }
 
-/** Safe area per side, in element-relative units, for the given params. */
+/**
+ * Safe area per side, in element-relative units, for the given params. The
+ * depth-of-field blur is in CSS pixels and is added on top by the layout.
+ */
 export function waterBleed(params: WaterParams, lines: number, aspect: number) {
   const boost = 1 + Math.max(0, params.hoverStrength);
   const ripple = 0.5 * Math.max(0, params.hoverRipple) * params.amplitude;
+  // A peak scales the plane by 1 + depth around its centre: at most half the
+  // element (plus margin) pushed outwards. The fold moves up to depthFold.
+  const depth = clamp(params.depth, 0, 0.5);
+  const relief = (0.5 * depth) / (1 - depth);
+  const fold = Math.max(0, params.depthFold);
   return {
-    x: params.amplitude * boost + ripple / Math.max(aspect, 0.01),
-    y: (params.amplitude * boost) / Math.max(lines, 1) + ripple,
+    x: params.amplitude * boost + ripple / Math.max(aspect, 0.01) + relief + fold / Math.max(aspect, 0.01),
+    y: (params.amplitude * boost) / Math.max(lines, 1) + ripple + relief + fold,
   };
 }
 
@@ -110,6 +162,7 @@ const fragmentSource = `
   uniform float uTime;
   uniform sampler2D tex0;
   uniform vec2 uBleed;
+  uniform vec2 uPixel;
   uniform float uAspect;
   uniform float uLines;
   uniform float uAmplitude;
@@ -123,6 +176,16 @@ const fragmentSource = `
   uniform float uHoverRadius;
   uniform float uHoverStrength;
   uniform float uHoverRipple;
+  uniform float uDepth;
+  uniform float uDepthScale;
+  uniform float uDepthSpeed;
+  uniform float uDepthNoise;
+  uniform float uDepthFold;
+  uniform float uDepthShade;
+  uniform float uDofBlur;
+  uniform float uDofFocus;
+  uniform float uDofRange;
+  uniform float uDofPointer;
   varying vec2 vTexCoord;
 
   float rand(vec2 n) {
@@ -137,9 +200,85 @@ const fragmentSource = `
       mix(rand(ip+vec2(0.0,1.0)), rand(ip+vec2(1.0,1.0)), u.x), u.y);
     return res*res;
   }
+
+  // 3D simplex noise, Ashima Arts / Stefan Gustavson (MIT licence).
+  vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+  vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+  float snoise(vec3 v) {
+    const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    vec3 i = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+    vec3 g = step(x0.yzx, x0.xyz);
+    vec3 l = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + 2.0 * C.xxx;
+    vec3 x3 = x0 - 1.0 + 3.0 * C.xxx;
+    i = mod(i, 289.0);
+    vec4 p = permute(permute(permute(
+      i.z + vec4(0.0, i1.z, i2.z, 1.0))
+      + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+      + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+    vec3 ns = (1.0 / 7.0) * D.wyz - D.xzx;
+    vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+    vec4 x_ = floor(j * ns.z);
+    vec4 y_ = floor(j - 7.0 * x_);
+    vec4 x = x_ * ns.x + ns.yyyy;
+    vec4 y = y_ * ns.x + ns.yyyy;
+    vec4 h = 1.0 - abs(x) - abs(y);
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+    vec4 s0 = floor(b0) * 2.0 + 1.0;
+    vec4 s1 = floor(b1) * 2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+    vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+    vec3 p0 = vec3(a0.xy, h.x);
+    vec3 p1 = vec3(a0.zw, h.y);
+    vec3 p2 = vec3(a1.xy, h.z);
+    vec3 p3 = vec3(a1.zw, h.w);
+    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m * m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+  }
+
+  // Plane relief in -1..1: sinusoid mixed with simplex noise. Measured in
+  // element heights so the cells stay round on wide titles.
+  float relief(vec2 uv) {
+    vec2 p = vec2(uv.x * uAspect, uv.y) * uDepthScale;
+    float t = uTime * uDepthSpeed;
+    float wave = sin(p.x * 1.7 + t * 2.0) * cos(p.y * 2.3 + p.x * 0.6 - t * 1.3);
+    return mix(wave, snoise(vec3(p, t)), uDepthNoise);
+  }
+
+  // Title texel with premultiplied alpha, transparent outside the element.
+  vec4 sampleTitle(vec2 uv) {
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+    vec4 c = texture2D(tex0, uv);
+    return vec4(c.rgb * c.a, c.a);
+  }
+
   void main() {
     // Canvas coordinates -> element coordinates (0..1 inside the element).
     vec2 uv = vTexCoord * (1.0 + 2.0 * uBleed) - uBleed;
+
+    // Relief: peaks come forward (perspective around the centre) and the
+    // slope bends and lights the glyphs.
+    float height = relief(uv);
+    vec3 normal = vec3(0.0, 0.0, 1.0);
+    if (uDepthFold > 0.0 || uDepthShade > 0.0) {
+      const float eps = 0.01;
+      float hx = relief(uv + vec2(eps / uAspect, 0.0));
+      float hy = relief(uv + vec2(0.0, eps));
+      normal = normalize(vec3((height - hx) / eps * 0.15, (height - hy) / eps * 0.15, 1.0));
+    }
+    uv = 0.5 + (uv - 0.5) / (1.0 + height * uDepth);
+    uv -= vec2(normal.x / uAspect, normal.y) * uDepthFold;
+
     // Per-line coordinates keep the same wave density on two-line titles.
     vec2 lineUv = vec2(uv.x, uv.y * uLines);
     float noi = noise(lineUv * uNoiseScale + uTime * uNoiseSpeed) * uNoiseStrength;
@@ -157,11 +296,24 @@ const fragmentSource = `
     float ring = sin(dist * 40.0 - uTime * 8.0) * influence * uHoverRipple;
     uv -= dir / vec2(uAspect, 1.0) * ring * uAmplitude * 0.5;
 
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-      gl_FragColor = vec4(0.0);
-    } else {
-      gl_FragColor = texture2D(tex0, uv);
+    // Depth of field: blur grows with the distance to the focus level, which
+    // moves to the relief under the pointer while hovering.
+    float focus = mix(uDofFocus, relief(uPointer), uDofPointer * uHover);
+    float coc = uDofBlur * smoothstep(uDofRange, uDofRange + 0.5, abs(height - focus));
+    vec4 color = sampleTitle(uv);
+    if (coc > 0.25) {
+      // Golden-angle disc of 16 taps plus the centre.
+      for (int i = 0; i < 16; i++) {
+        float fi = float(i) + 0.5;
+        float angle = fi * 2.39996323;
+        color += sampleTitle(uv + vec2(cos(angle), sin(angle)) * sqrt(fi / 16.0) * coc * uPixel);
+      }
+      color /= 17.0;
     }
+
+    vec3 light = normalize(vec3(-0.35, 0.55, 0.75));
+    color.rgb *= max(0.0, 1.0 + (dot(normal, light) - light.z) * uDepthShade * 2.0);
+    gl_FragColor = color;
   }
 `;
 
@@ -230,20 +382,18 @@ export function initWaterTitle(root: HTMLElement): WaterTitle {
   const locations = {
     time: uniform("uTime"),
     bleed: uniform("uBleed"),
+    pixel: uniform("uPixel"),
     aspect: uniform("uAspect"),
     lines: uniform("uLines"),
     pointer: uniform("uPointer"),
     hover: uniform("uHover"),
-    amplitude: uniform("uAmplitude"),
-    frequency: uniform("uFrequency"),
-    speed: uniform("uSpeed"),
-    noiseScale: uniform("uNoiseScale"),
-    noiseStrength: uniform("uNoiseStrength"),
-    noiseSpeed: uniform("uNoiseSpeed"),
     hoverRadius: uniform("uHoverRadius"),
-    hoverStrength: uniform("uHoverStrength"),
-    hoverRipple: uniform("uHoverRipple"),
   };
+  // Every param maps to `u<Param>`; those the shader doesn't use resolve to
+  // null, and WebGL ignores uniforms set on a null location.
+  const paramLocations = paramKeys.map(
+    (key) => [key, uniform(`u${key[0]!.toUpperCase()}${key.slice(1)}`)] as const,
+  );
 
   function draw(time: number) {
     if (!ready || disposed) return;
@@ -259,19 +409,15 @@ export function initWaterTitle(root: HTMLElement): WaterTitle {
       pointer[1]! + (pointerTarget[1]! - pointer[1]!) * pointerLerp;
     gl!.uniform1f(locations.time, time);
     gl!.uniform2f(locations.bleed, bleed.x, bleed.y);
+    gl!.uniform2f(locations.pixel, 1 / width, 1 / height);
     gl!.uniform1f(locations.aspect, width / Math.max(height, 1));
     gl!.uniform1f(locations.lines, lines);
     gl!.uniform2f(locations.pointer, pointer[0]!, pointer[1]!);
     gl!.uniform1f(locations.hover, hover);
-    gl!.uniform1f(locations.amplitude, params.amplitude);
-    gl!.uniform1f(locations.frequency, params.frequency);
-    gl!.uniform1f(locations.speed, params.speed);
-    gl!.uniform1f(locations.noiseScale, params.noiseScale);
-    gl!.uniform1f(locations.noiseStrength, params.noiseStrength);
-    gl!.uniform1f(locations.noiseSpeed, params.noiseSpeed);
+    for (const [key, location] of paramLocations) {
+      gl!.uniform1f(location, params[key]);
+    }
     gl!.uniform1f(locations.hoverRadius, Math.max(params.hoverRadius, 0.001));
-    gl!.uniform1f(locations.hoverStrength, params.hoverStrength);
-    gl!.uniform1f(locations.hoverRipple, params.hoverRipple);
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     root.dataset.ready = "true";
   }
@@ -281,8 +427,10 @@ export function initWaterTitle(root: HTMLElement): WaterTitle {
     width = Math.max(1, root.clientWidth);
     height = Math.max(1, root.clientHeight);
     const safe = waterBleed(instance.params, lines, width / height);
-    const bleedX = Math.ceil(safe.x * width) + 1;
-    const bleedY = Math.ceil(safe.y * height) + 1;
+    // The depth-of-field blur spreads glyphs by up to dofBlur CSS pixels.
+    const blur = Math.ceil(instance.params.dofBlur);
+    const bleedX = Math.ceil(safe.x * width) + blur + 1;
+    const bleedY = Math.ceil(safe.y * height) + blur + 1;
     bleed = { x: bleedX / width, y: bleedY / height };
     Object.assign(canvas.style, {
       inset: "auto",
@@ -465,7 +613,7 @@ export function initWaterTitle(root: HTMLElement): WaterTitle {
     gl.deleteBuffer(buffer);
   };
 
-  if (new URLSearchParams(window.location.search).has("gui")) {
+  if (guiRequested(root)) {
     void import("./water-gui").then(({ addWaterTitleToGui }) => {
       if (!disposed) addWaterTitleToGui(instance);
     });

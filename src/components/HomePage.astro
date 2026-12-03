@@ -1,0 +1,207 @@
+---
+import WaterTitle from "./WaterTitle.astro";
+import ChapterCard from "./ChapterCard.astro";
+import Icon from "./Icon.astro";
+import SiteNav from "./SiteNav.astro";
+import { site } from "../config/site";
+import { chapters } from "../data/chapters";
+import { introduction, synopsis, disclaimer, credits } from "../data/story";
+import { chapterHref } from "../lib/paths";
+import AguaTiburon from "./AguaTiburon.astro";
+
+// Portada completa. `heroBackground` elige el fondo del hero: la imagen
+// actual ("poster") o el efecto de agua en exploración ("agua", ver
+// src/pages/exploracion/agua.astro). Con "agua" la página abre el panel
+// dat.GUI con todos los parámetros visuales.
+interface Props {
+  heroBackground?: "poster" | "agua";
+}
+const { heroBackground = "poster" } = Astro.props;
+const explore = heroBackground === "agua";
+const firstChapter = chapters[0];
+const hasPreviews = chapters.some((chapter) => chapter.isPreview);
+---
+
+  <main id="contenido" data-gui={explore ? "" : undefined}>
+    <header class="hero" data-hero>
+      <img
+        class="hero__poster"
+        src={site.heroImage}
+        alt={site.heroImageAlt}
+        width="1600"
+        height="1200"
+        fetchpriority="high"
+      />
+      {explore && <AguaTiburon class="hero__agua" cubrir gui guardar />}
+      <div class="hero__shade"></div>
+      <SiteNav active="series" />
+      <div class="hero__title">
+        <h1 class="sr-only">{site.name}</h1>
+        <WaterTitle />
+        <p class="hero__tagline" set:html={introduction}></p>
+      </div>
+      <div class="hero__bottom">
+        <div class="hero__actions">
+          {
+            firstChapter && (
+              <a class="watch-button" href={chapterHref(firstChapter.slug)}>
+                Explora las profundidades<Icon name="play" />
+              </a>
+            )
+          }
+          <a
+            class="watch-button watch-button--secondary"
+            href="#sinopsis"
+            aria-label="Leer sinopsis"
+          >
+            Sinopsis <Icon name="plus" />
+          </a>
+          <div class="share-action">
+            <button class="watch-button watch-button--secondary" type="button" data-share>
+              Compartir <Icon name="share" />
+            </button>
+            <span class="share-feedback" data-share-feedback role="status" aria-live="polite" hidden>
+              Link copiado
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="ocean-content">
+      <div class="content-width">
+        <section
+          class="synopsis"
+          id="sinopsis"
+          aria-labelledby="synopsis-title"
+        >
+          <p class="eyebrow">{site.year} · {chapters.length} episodios</p>
+          <h2 id="synopsis-title" set:html={site.tagline} />
+          <div class="synopsis__text">
+            {synopsis.map((paragraph) => <p set:html={paragraph} />)}
+          </div>
+        </section>
+        <section
+          class="chapters"
+          id="episodios"
+          aria-labelledby="chapters-title"
+        >
+          <div class="section-heading">
+            <h2 id="chapters-title">Episodios</h2><span
+              >{String(chapters.length).padStart(2, "0")} episodios</span
+            >
+          </div>
+          <ol class="chapters__list">
+            {chapters.map((chapter) => <ChapterCard chapter={chapter} />)}
+          </ol>
+          {
+            // hasPreviews && (
+            //   <p class="preview-note">
+            //     Algunos episodios incluyen por ahora un video de muestra.
+            //   </p>
+            // )
+          }
+        </section>
+        <p class="disclaimer" set:html={disclaimer} />
+        <details class="credits" data-credits>
+          <summary>Créditos <span aria-hidden="true">+</span></summary>
+          <dl>
+            {
+              credits.map(([role, name]) => (
+                <div>
+                  <>
+                    <dt set:html={role} />
+                    <dd>{name}</dd>
+                  </>
+                </div>
+              ))
+            }
+          </dl>
+        </details>
+        <footer class="footer">
+          <span>{site.name}</span><span>{site.year}</span><a
+            href="#contenido"
+            aria-label="Volver al inicio">Volver a la superficie ↑</a
+          >
+        </footer>
+      </div>
+    </div>
+  </main>
+
+<script>
+  import { initHero } from "../lib/hero";
+  const hero = document.querySelector<HTMLElement>("[data-hero]");
+  if (hero) initHero(hero);
+
+  const creditsSection = document.querySelector<HTMLDetailsElement>("[data-credits]");
+  creditsSection?.addEventListener("toggle", () => {
+    if (!creditsSection.open) return;
+    requestAnimationFrame(() => {
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      });
+    });
+  });
+
+  const shareButton = document.querySelector<HTMLButtonElement>("[data-share]");
+  const shareFeedback = document.querySelector<HTMLElement>("[data-share-feedback]");
+  let shareFeedbackTimer = 0;
+  const copyLink = async () => {
+    const url = window.location.href;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        return;
+      } catch {
+        // Use the selection-based fallback if clipboard permission is denied.
+      }
+    }
+
+    const input = document.createElement("textarea");
+    input.value = url;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.append(input);
+    input.select();
+    const copied = document.execCommand("copy");
+    input.remove();
+    if (!copied) throw new Error("No se pudo copiar el enlace.");
+  };
+
+  shareButton?.addEventListener("click", async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: document.title, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await copyLink();
+      if (!shareFeedback) return;
+      shareFeedback.textContent = "Link copiado";
+      shareFeedback.hidden = false;
+      window.clearTimeout(shareFeedbackTimer);
+      shareFeedbackTimer = window.setTimeout(() => {
+        shareFeedback.hidden = true;
+      }, 3000);
+    } catch {
+      if (shareFeedback) {
+        shareFeedback.textContent = "No se pudo copiar el link";
+        shareFeedback.hidden = false;
+        window.clearTimeout(shareFeedbackTimer);
+        shareFeedbackTimer = window.setTimeout(() => {
+          shareFeedback.hidden = true;
+          shareFeedback.textContent = "Link copiado";
+        }, 3000);
+      }
+    }
+  });
+</script>

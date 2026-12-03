@@ -456,6 +456,7 @@ function mountPlayer(
   const fullscreen = root.querySelector<HTMLButtonElement>("[data-fullscreen]")!;
   const fullscreenIcon = fullscreen.querySelector<HTMLElement>("[data-icon-fullscreen]")!;
   const fullscreenExitIcon = fullscreen.querySelector<HTMLElement>("[data-icon-fullscreen-exit]")!;
+  const fullscreenClose = root.querySelector<HTMLButtonElement>("[data-fullscreen-close]");
   const webkitVideo = video as HTMLVideoElement & {
     webkitExitFullscreen?: () => void;
   };
@@ -474,11 +475,16 @@ function mountPlayer(
     session.immersive = on;
     if (on) root.dataset.immersive = "true";
     else delete root.dataset.immersive;
-    page.classList.toggle("player-immersive", on);
     updateFullscreenButton();
   };
+  // Pantalla completa real (API) o inmersiva (iPhone): en ambos casos el
+  // reproductor se fija a toda la pantalla y aparece el botón de cerrar.
   const updateFullscreenButton = () => {
     const isFullscreen = fullscreenActive() || root.dataset.immersive === "true";
+    if (isFullscreen) root.dataset.fullscreen = "true";
+    else delete root.dataset.fullscreen;
+    page.classList.toggle("player-immersive", isFullscreen);
+    if (fullscreenClose) fullscreenClose.hidden = !isFullscreen;
     fullscreenIcon.hidden = isFullscreen;
     fullscreenExitIcon.hidden = !isFullscreen;
     fullscreen.setAttribute(
@@ -489,14 +495,25 @@ function mountPlayer(
       ? "Salir de pantalla completa"
       : "Pantalla completa";
   };
+  const exitFullscreen = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (webkitDocument.webkitFullscreenElement)
+      webkitDocument.webkitExitFullscreen?.();
+    if (root.dataset.immersive === "true") setImmersive(false);
+  };
+  fullscreenClose?.addEventListener("click", () => {
+    markEngaged();
+    void exitFullscreen().catch(() => setImmersive(false));
+    fullscreen.focus({ preventScroll: true });
+  });
   fullscreen.addEventListener("click", async () => {
     markEngaged();
+    if (fullscreenActive() || root.dataset.immersive === "true") {
+      await exitFullscreen().catch(() => setImmersive(false));
+      return;
+    }
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if (webkitDocument.webkitFullscreenElement)
-        webkitDocument.webkitExitFullscreen?.();
-      else if (root.dataset.immersive === "true") setImmersive(false);
-      else if (page.requestFullscreen)
+      if (page.requestFullscreen)
         await page.requestFullscreen({ navigationUI: "hide" });
       else if (page.webkitRequestFullscreen) page.webkitRequestFullscreen();
       // iPhone solo ofrece pantalla completa para el <video> nativo, que
