@@ -188,9 +188,40 @@ h3 {
 .hero__shade {
   background: var(--hero-shade);
 }
-/* Exploración (/exploracion/agua/): el agua cubre la foto, bajo la sombra. */
-.hero__agua {
+/* Exploración (/water/): el agua queda fija detrás de toda la página. Una vez
+   lista, el hero y las secciones la dejan ver; las secciones llevan un velo
+   (--agua-velo, 0–1, ajustable en el panel) para que el texto se lea. Sin
+   WebGL2 se queda la portada normal. */
+.home--agua {
+  --agua-velo: 0.25;
+}
+.home--agua:has(.home__agua[data-listo]) .hero {
+  background: transparent;
+}
+.home--agua:has(.home__agua[data-listo]) .hero__poster,
+.home--agua:has(.home__agua[data-listo]) .hero__shade {
+  display: none;
+}
+/* El borde de gradiente del hero, fijo a la ventana: acompaña todo el scroll
+   sobre el agua y bajo el contenido (va después del lienzo, también z -1). */
+.home__sombra {
+  display: none;
+}
+.home--agua:has(.home__agua[data-listo]) .home__sombra {
+  display: block;
+  position: fixed;
   z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: var(--hero-shade);
+}
+.home--agua:has(.home__agua[data-listo]) .ocean-content {
+  /* El velo entra en degradado para no marcar el final del hero. */
+  background: linear-gradient(
+    180deg,
+    transparent 0,
+    color-mix(in srgb, var(--ink) calc(var(--agua-velo) * 100%), transparent) min(40vh, 20rem)
+  );
 }
 .hero__nav {
   display: flex;

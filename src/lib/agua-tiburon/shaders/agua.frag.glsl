@@ -1,17 +1,20 @@
 #version 300 es
-// Tiburón mecido por el agua: solo desplazamiento, sin cambios de luz.
+// Tiburón mecido por el agua. El fondo se genera por código (la imagen de
+// water/ era solo referencia) y su luz depende de la profundidad del scroll:
+// claro en la superficie, oscuro al bajar.
 precision highp float;
 in vec2 vUv;
 out vec4 o;
 
 uniform vec2 uRes;
 uniform float uTime;
-uniform sampler2D uFondo, uMaskS, uMaskL, uText;
-uniform float uFondoAsp, uAmp, uScale, uAng, uTurb, uFlow, uPar, uBob;
-uniform float uHalo, uStreak, uSharkOp, uGrain, uGrad, uLift, uView;
+uniform sampler2D uMaskS, uMaskL, uText;
+uniform float uAmp, uScale, uAng, uTurb, uFlow, uPar, uBob;
+uniform float uHalo, uStreak, uSharkOp, uGrain, uView;
+// Fondo: profundidad (0 superficie, 1 fondo) y forma de la luz.
+uniform float uDepth, uLumTop, uLumDeep, uVert, uBlobs, uBlobScale, uRays;
 uniform float uTextMode, uTextSize, uTextY, uTextOp;
 uniform vec3 uC0, uC1, uC2, uC3, uC4;
-uniform vec3 uSharkCol;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -42,7 +45,23 @@ vec2 cover(vec2 uv, float a) {
   if (s > a) p.y *= a / s; else p.x *= s / a;
   return p + 0.5;
 }
-vec3 fondo(vec2 uv) { return texture(uFondo, 0.5 + (cover(uv, uFondoAsp) - 0.5) * 0.94).rgb; }
+// Fondo generado: luminancia (0..1) que luego pasa por el mapa de degradado.
+// `uv` ya incluye el desplazamiento del agua; `flow` arrastra las manchas.
+float fondoLum(vec2 uv, vec2 flow, float t) {
+  float asp = uRes.x / uRes.y;
+  vec2 p = vec2(uv.x * asp, uv.y);
+  // Luz según la profundidad del scroll, y más luz arriba del cuadro.
+  float lum = mix(uLumTop, uLumDeep, uDepth) + (uv.y - 0.5) * uVert;
+  // Manchas suaves como las de la referencia: fbm con deformación de dominio.
+  vec2 q = p * uBlobScale - flow;
+  vec2 w = vec2(fbm(q * 0.7 + vec2(t * 0.02, 0.0)), fbm(q * 0.7 + vec2(4.1, 7.3) - t * 0.015));
+  float b = fbm(q + 2.2 * w);
+  lum += (smoothstep(0.3, 0.75, b) - 0.5) * 0.55 * uBlobs;
+  // Rayos de luz que bajan de la superficie y se apagan al bajar.
+  float shaft = noise(vec2((p.x + p.y * 0.35) * 2.6, t * 0.06));
+  lum += pow(shaft, 3.0) * smoothstep(0.1, 1.0, uv.y) * uRays * (1.0 - uDepth);
+  return lum;
+}
 vec3 ramp(float x) {
   x = clamp(x, 0.0, 1.0);
   if (x < 0.30) return mix(uC0, uC1, x / 0.30);
@@ -64,13 +83,11 @@ void main() {
   vec2 D = still ? vec2(0.0) : water(p, t);
   vec2 Dx = vec2(D.x / asp, D.y);
 
-  // 3 · Corriente del fondo: flow map con dos fases cruzadas y desfase por píxel
-  vec2 F = dir(uAng) * vec2(1.0 / asp, 1.0) * 0.035 * uFlow;
-  F += (vec2(fbm(p * 1.7 + 3.0), fbm(p * 1.7 + 11.0)) - 0.5) * 0.03 * uFlow;
-  if (still) F = vec2(0.0);
-  float ph = fract(t * 0.08 + noise(p * 2.3) * 0.6);
+  // 3 · Corriente del fondo: al ser generado, basta con arrastrarlo (sin
+  // las dos fases que necesitaba la imagen para no estirarse).
+  vec2 flow = still ? vec2(0.0) : dir(uAng) * t * 0.06 * uFlow;
   vec2 ub = vUv + Dx * uPar;
-  vec3 bg = mix(fondo(ub - F * ph), fondo(ub - F * fract(ph + 0.5)), abs(1.0 - 2.0 * ph));
+  float bgLum = fondoLum(ub, flow, still ? 0.0 : t);
 
   // Silueta: campo completo + vaivén + desenfoque de movimiento
   vec2 bob = still ? vec2(0.0) : vec2(sin(t * 0.37) * 0.006, sin(t * 0.51 + 1.0) * 0.009) * uBob;
@@ -89,20 +106,12 @@ void main() {
   float ta = 0.0;
   if (uTextMode > 0.5) ta = textA(uTextMode < 1.5 ? vUv + Dx : vUv + Dx * 0.25) * uTextOp;
 
-  vec3 col;
   float g = (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5);
-  if (uGrad > 0.5) {
-    float lum = dot(bg, vec3(0.299, 0.587, 0.114)) * uLift;
-    lum = mix(lum, 0.07, smoothstep(0.02, 0.6, ml) * uHalo);
-    lum = mix(lum, 0.93, ta);
-    lum = mix(lum, 1.0, smoothstep(0.1, 0.85, ms));
-    col = ramp(lum + g * uGrain * 0.12);
-  } else {
-    col = bg * (1.0 - smoothstep(0.02, 0.6, ml) * uHalo * 0.75);
-    col = mix(col, uSharkCol, ta);
-    col = mix(col, uSharkCol, smoothstep(0.1, 0.85, ms));
-    col += g * uGrain * 0.08;
-  }
+  float lum = bgLum;
+  lum = mix(lum, 0.07, smoothstep(0.02, 0.6, ml) * uHalo);
+  lum = mix(lum, 0.93, ta);
+  lum = mix(lum, 1.0, smoothstep(0.1, 0.85, ms));
+  vec3 col = ramp(lum + g * uGrain * 0.12);
   if (uView > 0.5 && uView < 1.5) col = vec3(0.5 + D * 16.0, 0.55); // depuración: R/G = desplazamiento
   o = vec4(col, 1.0);
 }

@@ -1,12 +1,12 @@
 /**
  * Panel de ajustes del agua del hero con dat.gui (porte del panel lil-gui de
  * water/). Comparte el panel con el título (src/lib/gui.ts). Aparece en
- * /exploracion/agua/, o en cualquier página que use el componente con ?gui.
+ * /water/, o en cualquier página que use el componente con ?gui.
  */
 import type { GUI, GUIController } from "dat.gui";
 import { getGui } from "../gui";
 import type { AppAgua, Vista } from "./engine";
-import { copiaConfig, fondos, mezclar, preajustes, type AguaConfig } from "./config";
+import { copiaConfig, mezclar, preajustes, type AguaConfig } from "./config";
 
 const CLAVE = "agua-tiburon:ajustes";
 
@@ -47,13 +47,23 @@ export async function crearPanel(
     extra?.();
     guardar();
   };
-  const fondoLista = Object.values(fondos);
-  const sombra = opciones.raiz?.closest(".hero")?.querySelector<HTMLElement>(".hero__shade");
+  // El borde de gradiente: fijo en la exploración, o el del hero.
+  const sombra =
+    document.querySelector<HTMLElement>(".home__sombra") ??
+    document.querySelector<HTMLElement>(".hero__shade");
+  const pagina = opciones.raiz?.closest<HTMLElement>(".home--agua");
 
   const acciones = {
     preajuste: "Corriente",
     vista: app.vista as Vista,
     sombra: 1,
+    velo: pagina ? Number.parseFloat(getComputedStyle(pagina).getPropertyValue("--agua-velo")) || 0 : 0,
+    fijar: false,
+    nivel: 0,
+    get actual() {
+      return Math.round(app.profundidad * 100) / 100;
+    },
+    set actual(_v: number) {},
     pausa: () => {
       app.pausar(!app.pausado);
       bPausa.name(app.pausado ? "Reproducir" : "Pausa");
@@ -77,7 +87,6 @@ export async function crearPanel(
       }
       mezclar(c, copiaConfig());
       todo();
-      void app.cargarFondo(c.archivos.fondo);
     },
   };
   const todo = () => {
@@ -96,20 +105,44 @@ export async function crearPanel(
     });
   const bPausa = gui.add(acciones, "pausa").name(app.pausado ? "Reproducir" : "Pausa");
 
-  // Un ajuste guardado puede apuntar a un fondo que ya no está en la lista.
-  if (!fondoLista.includes(c.archivos.fondo)) c.archivos.fondo = fondoLista[0] ?? c.archivos.fondo;
-  const h = gui.addFolder("Hero");
-  h.add(c.archivos, "fondo", fondos)
-    .name("Fondo")
-    .onChange(cambio(() => void app.cargarFondo(c.archivos.fondo)));
+  const h = gui.addFolder("Página");
   if (sombra) {
     h.add(acciones, "sombra", 0, 1, 0.01)
-      .name("Sombra del hero")
+      .name("Borde de gradiente")
       .onChange((v: number) => {
         sombra.style.opacity = String(v);
       });
   }
+  if (pagina) {
+    h.add(acciones, "velo", 0, 1, 0.01)
+      .name("Velo de las secciones")
+      .onChange((v: number) => {
+        pagina.style.setProperty("--agua-velo", String(v));
+      });
+  }
   h.open();
+
+  const f = gui.addFolder("Fondo y profundidad");
+  f.add(c.fondo, "claroArriba", 0, 1.2, 0.01).name("Luz en la superficie").onChange(cambio());
+  f.add(c.fondo, "oscuroAbajo", -0.2, 1, 0.01).name("Luz en lo profundo").onChange(cambio());
+  f.add(c.fondo, "gradienteVertical", 0, 1.5, 0.01).name("Más claro arriba").onChange(cambio());
+  f.add(c.fondo, "manchas", 0, 2, 0.01).name("Manchas").onChange(cambio());
+  f.add(c.fondo, "escalaManchas", 0.2, 4, 0.01).name("Tamaño de manchas").onChange(cambio());
+  f.add(c.fondo, "rayos", 0, 1.5, 0.01).name("Rayos de luz").onChange(cambio());
+  f.add(c.fondo, "hastaElFinal").name("Hasta el final de la página").onChange(cambio());
+  f.add(c.fondo, "recorrido", 0.2, 5, 0.05).name("Si no: recorrido (pantallas)").onChange(cambio());
+  f.add(c.fondo, "suavizado", 0.5, 20, 0.1).name("Suavizado").onChange(cambio());
+  f.add(acciones, "actual").name("Profundidad actual").listen();
+  const fijarNivel = () => {
+    app.profundidadFija = acciones.fijar ? acciones.nivel : null;
+  };
+  f.add(acciones, "fijar").name("Fijar profundidad").onChange(fijarNivel);
+  f.add(acciones, "nivel", 0, 1, 0.01).name("Profundidad fijada").onChange(() => {
+    acciones.fijar = true;
+    fijarNivel();
+    controladores(f).forEach((k) => k.updateDisplay());
+  });
+  f.open();
 
   const m = gui.addFolder("Movimiento del agua");
   m.add(c.movimiento, "amplitud", 0, 3, 0.01).name("Amplitud").onChange(cambio());
@@ -118,21 +151,17 @@ export async function crearPanel(
   m.add(c.movimiento, "direccion", 0, 360, 1).name("Dirección (°)").onChange(cambio());
   m.add(c.movimiento, "turbulencia", 0, 2, 0.01).name("Turbulencia").onChange(cambio());
   m.add(c.movimiento, "corriente", 0, 2, 0.01).name("Corriente del fondo").onChange(cambio());
-  m.add(c.movimiento, "profundidad", 0, 1.5, 0.01).name("Profundidad del fondo").onChange(cambio());
+  m.add(c.movimiento, "profundidad", 0, 1.5, 0.01).name("Paralaje del fondo").onChange(cambio());
   m.add(c.movimiento, "vaiven", 0, 2, 0.01).name("Vaivén del tiburón").onChange(cambio());
   m.open();
 
   const k = gui.addFolder("Composición");
-  k.add(c.composicion, "color", { "Mapa de degradado": "degradado", "Colores del fondo": "original" })
-    .name("Color")
-    .onChange(cambio());
   k.add(c.composicion, "desenfoque", 0, 2.5, 0.01).name("Desenfoque").onChange(cambio(app.rehornear));
   k.add(c.composicion, "halo", 0, 1, 0.01).name("Halo oscuro").onChange(cambio());
   k.add(c.composicion, "desenfoqueMovimiento", 0, 2, 0.01).name("Desenfoque de movimiento").onChange(cambio());
   k.add(c.composicion, "opacidad", 0, 1, 0.01).name("Opacidad de la silueta").onChange(cambio());
   k.add(c.composicion, "tamano", 0.5, 1.3, 0.01).name("Tamaño de la silueta").onChange(cambio(app.rehornear));
   k.add(c.composicion, "posicionY", -30, 30, 0.5).name("Posición vertical (%)").onChange(cambio(app.rehornear));
-  k.add(c.composicion, "nivelFondo", 0.3, 1, 0.01).name("Nivel del fondo").onChange(cambio());
   k.add(c.composicion, "grano", 0, 1.5, 0.01).name("Grano").onChange(cambio());
   k.open();
 

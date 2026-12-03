@@ -9,10 +9,10 @@ import { introduction, synopsis, disclaimer, credits } from "../data/story";
 import { chapterHref } from "../lib/paths";
 import AguaTiburon from "./AguaTiburon.astro";
 
-// Portada completa. `heroBackground` elige el fondo del hero: la imagen
-// actual ("poster") o el efecto de agua en exploración ("agua", ver
-// src/pages/exploracion/agua.astro). Con "agua" la página abre el panel
-// dat.GUI con todos los parámetros visuales.
+// Portada completa. `heroBackground` elige el fondo: la imagen actual del hero
+// ("poster") o el agua en exploración ("agua", ver src/pages/water.astro): un
+// lienzo fijo detrás de toda la página que se oscurece al bajar, con el panel
+// dat.GUI abierto con todos los parámetros visuales.
 interface Props {
   heroBackground?: "poster" | "agua";
 }
@@ -22,7 +22,13 @@ const firstChapter = chapters[0];
 const hasPreviews = chapters.some((chapter) => chapter.isPreview);
 ---
 
-  <main id="contenido" data-gui={explore ? "" : undefined}>
+  <main
+    id="contenido"
+    class:list={{ "home--agua": explore }}
+    data-gui={explore ? "" : undefined}
+  >
+    {explore && <AguaTiburon class="home__agua" fijo gui guardar />}
+    {explore && <div class="home__sombra" aria-hidden="true" />}
     <header class="hero" data-hero>
       <img
         class="hero__poster"
@@ -32,7 +38,6 @@ const hasPreviews = chapters.some((chapter) => chapter.isPreview);
         height="1200"
         fetchpriority="high"
       />
-      {explore && <AguaTiburon class="hero__agua" cubrir gui guardar />}
       <div class="hero__shade"></div>
       <SiteNav active="series" />
       <div class="hero__title">

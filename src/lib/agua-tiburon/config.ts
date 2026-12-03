@@ -2,17 +2,18 @@
  * Valores del efecto "tiburón mecido por el agua" (copiado de water/).
  *
  * Es el único archivo que hay que tocar para fijar el look. Abre
- * /exploracion/agua/, ajusta en el panel dat.GUI, pulsa "Copiar valores"
+ * /water/, ajusta en el panel dat.GUI, pulsa "Copiar valores"
  * y pega el resultado aquí, sustituyendo el objeto de abajo.
  */
-import { site } from "../../config/site";
 import { asset } from "../paths";
 export interface AguaConfig {
   movimiento: { amplitud: number; tamanoOndas: number; velocidad: number; direccion: number; turbulencia: number; corriente: number; profundidad: number; vaiven: number };
-  composicion: { color: 'degradado' | 'original'; desenfoque: number; halo: number; desenfoqueMovimiento: number; opacidad: number; tamano: number; posicionY: number; nivelFondo: number; grano: number };
+  /** Fondo generado por código; su luz depende de la profundidad del scroll. */
+  fondo: { claroArriba: number; oscuroAbajo: number; gradienteVertical: number; manchas: number; escalaManchas: number; rayos: number; hastaElFinal: boolean; recorrido: number; suavizado: number };
+  composicion: { desenfoque: number; halo: number; desenfoqueMovimiento: number; opacidad: number; tamano: number; posicionY: number; grano: number };
   degradado: string[];
   texto: { contenido: string; modo: 'oculto' | 'agua' | 'flota'; fuente: string; tamano: number; posicionY: number; opacidad: number };
-  archivos: { fondo: string; silueta: string };
+  archivos: { silueta: string };
   calidad: { pixelRatioMax: number };
 }
 
@@ -25,18 +26,27 @@ export const aguaTiburonConfig: AguaConfig = {
     direccion: 14, // grados, 0 = hacia la derecha
     turbulencia: 0.6, // remolinos que rompen la regularidad
     corriente: 0.4, // el fondo fluye continuamente
-    profundidad: 0.55, // cuánto se mueve el fondo respecto al tiburón (0–1.5)
+    profundidad: 0.55, // paralaje: cuánto se mueve el fondo respecto al tiburón (0–1.5)
     vaiven: 0.5, // balanceo propio del tiburón
   },
+  fondo: {
+    claroArriba: 0.78, // luz del fondo en la superficie (scroll arriba)
+    oscuroAbajo: 0.32, // luz del fondo al bajar del todo (oscuro, pero visible)
+    gradienteVertical: 0.35, // cuánto más claro es lo alto del cuadro
+    manchas: 0.6, // manchas suaves (como la referencia water/public/agua-tiburon/fondo.png)
+    escalaManchas: 1.1, // < 1 manchas grandes, > 1 pequeñas
+    rayos: 0.35, // rayos de luz desde la superficie (se apagan al bajar)
+    hastaElFinal: true, // la profundidad máxima llega al final de la página
+    recorrido: 1, // si no: pantallas de scroll de la superficie al fondo
+    suavizado: 4, // rapidez con que el color sigue al scroll
+  },
   composicion: {
-    color: 'degradado', // 'degradado' | 'original'
     desenfoque: 1, // borde de la silueta (0 = nítido)
     halo: 0.3, // sombra oscura alrededor de la silueta
     desenfoqueMovimiento: 0.4,
     opacidad: 1,
     tamano: 1, // escala de la silueta
     posicionY: 0, // % hacia abajo (−30 a 30)
-    nivelFondo: 0.62, // brillo del fondo antes del mapa de degradado
     grano: 0.4,
   },
   // Mapa de degradado, de oscuro a claro
@@ -50,7 +60,6 @@ export const aguaTiburonConfig: AguaConfig = {
     opacidad: 0.8,
   },
   archivos: {
-    fondo: asset('agua-tiburon/fondo.png'),
     silueta: asset('agua-tiburon/tiburon.svg'),
   },
   calidad: {
@@ -77,11 +86,5 @@ export function mezclar<T>(base: T, extra: unknown): T {
   }
   return base;
 }
-
-/** Fondos para comparar en el panel. */
-export const fondos: Record<string, string> = {
-  'Agua (PSD)': asset('agua-tiburon/fondo.png'),
-  'Foto del hero': site.heroImage,
-};
 
 export const copiaConfig = (): AguaConfig => JSON.parse(JSON.stringify(aguaTiburonConfig));

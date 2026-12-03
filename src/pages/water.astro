@@ -1,6 +1,6 @@
 ---
 /**
- * Exploración visual: /exploracion/agua/
+ * Exploración visual: /water/
  *
  * Copia exacta de la portada (mismo componente HomePage) con el fondo del
  * hero sustituido por el efecto de agua de water/ y el panel dat.GUI abierto
@@ -8,9 +8,9 @@
  * cambio en la portada es pasar heroBackground="agua" en src/pages/index.astro
  * (misma URL) y fijar en config.ts los valores copiados del panel.
  */
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import HomePage from "../../components/HomePage.astro";
-import { site } from "../../config/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HomePage from "../components/HomePage.astro";
+import { site } from "../config/site";
 ---
 
 <BaseLayout title={`Exploración · agua — ${site.name}`} noindex>

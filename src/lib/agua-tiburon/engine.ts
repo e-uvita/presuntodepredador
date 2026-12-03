@@ -22,8 +22,11 @@ export interface AppAgua {
   rehornear(): void;
   /** Vuelve a dibujar el texto (contenido o fuente). */
   redibujarTexto(): Promise<void>;
-  cargarFondo(url: string): Promise<void>;
   cargarSilueta(url: string): Promise<void>;
+  /** Profundidad actual del fondo (0 superficie, 1 fondo), ya suavizada. */
+  profundidad: number;
+  /** Fija la profundidad para revisarla; null la vuelve a ligar al scroll. */
+  profundidadFija: number | null;
   pausar(valor: boolean): void;
   destruir(): void;
 }
@@ -111,12 +114,10 @@ export async function crearAguaTiburon(canvas: HTMLCanvasElement, config: AguaCo
   /* ---------- texturas ---------- */
   const maskCv = document.createElement('canvas'); maskCv.width = MW; maskCv.height = MH;
   const textCv = document.createElement('canvas'); textCv.width = 2048; textCv.height = 512;
-  const fondoTex = textura(4, 4), maskRaw = textura(MW, MH), textTex = textura(2048, 512);
+  const maskRaw = textura(MW, MH), textTex = textura(2048, 512);
   const bA = destino(1024, 512), bS = destino(1024, 512), bL = destino(1024, 512);
-  let fondoAsp = 2;
   type Vb = [number, number, number, number];
   let silueta: { vb: Vb; paths: string[] } | { img: HTMLImageElement } | null = null;
-  let colorSilueta = [0.925, 0.91, 0.91];
 
   const cargarImagen = (url: string) => new Promise<HTMLImageElement>((ok, mal) => {
     const im = new Image();
@@ -136,18 +137,10 @@ export async function crearAguaTiburon(canvas: HTMLCanvasElement, config: AguaCo
       if (vb.length !== 4 || vb.some((n) => !Number.isFinite(n)) || !paths.length)
         throw new Error('El SVG necesita viewBox y al menos un <path>');
       silueta = { vb: vb as Vb, paths };
-      const fill = txt.match(/fill:\s*(#[0-9a-f]{6})/i)?.[1] || doc.querySelector('path')?.getAttribute('fill');
-      if (fill && /^#[0-9a-f]{6}$/i.test(fill)) colorSilueta = hex(fill);
     } else {
       silueta = { img: await cargarImagen(url) };
     }
     rehornear();
-  }
-
-  async function cargarFondo(url: string) {
-    const im = await cargarImagen(url);
-    subir(fondoTex, im);
-    fondoAsp = im.width / im.height;
   }
 
   function dibujarMascara() {
@@ -231,8 +224,9 @@ export async function crearAguaTiburon(canvas: HTMLCanvasElement, config: AguaCo
     pausado: matchMedia('(prefers-reduced-motion: reduce)').matches,
     rehornear,
     redibujarTexto,
-    cargarFondo,
     cargarSilueta,
+    profundidad: 0,
+    profundidadFija: null,
     pausar(v) { app.pausado = v; },
     destruir() {
       cancelAnimationFrame(raf);
@@ -242,7 +236,17 @@ export async function crearAguaTiburon(canvas: HTMLCanvasElement, config: AguaCo
     },
   };
 
-  await Promise.all([cargarFondo(config.archivos.fondo), cargarSilueta(config.archivos.silueta), redibujarTexto()]);
+  await Promise.all([cargarSilueta(config.archivos.silueta), redibujarTexto()]);
+
+  // Profundidad según el scroll: 0 arriba (superficie) y 1 al final de la
+  // página, o tras `recorrido` pantallas. Empieza en la posición actual para
+  // no animar al cargar.
+  const profundidadScroll = () => {
+    const final = document.documentElement.scrollHeight - window.innerHeight;
+    const tramo = config.fondo.hastaElFinal ? final : config.fondo.recorrido * window.innerHeight;
+    return Math.min(1, Math.max(0, window.scrollY / Math.max(1, tramo)));
+  };
+  app.profundidad = profundidadScroll();
 
   let tiempo = 6, ultimo = performance.now(), raf = 0;
   const vistas: Record<Vista, number> = { final: 0, campo: 1, quieto: 2 };
@@ -252,18 +256,22 @@ export async function crearAguaTiburon(canvas: HTMLCanvasElement, config: AguaCo
     const dt = Math.min((ahora - ultimo) / 1000, 0.1);
     ultimo = ahora;
     if (!visible) return;
-    const m = config.movimiento, c = config.composicion, t = config.texto;
+    const m = config.movimiento, c = config.composicion, t = config.texto, f = config.fondo;
+    const objetivo = app.profundidadFija ?? profundidadScroll();
+    app.profundidad += (objetivo - app.profundidad) * Math.min(1, dt * Math.max(0.1, f.suavizado));
     const g = (i: number) => hex(config.degradado[i] ?? '#000000');
     if (!app.pausado) tiempo += dt * m.velocidad;
     dibujar(MN, null, {
       uRes: [canvas.width, canvas.height], uTime: tiempo,
-      uFondo: { tex: fondoTex }, uMaskS: { tex: bS.t }, uMaskL: { tex: bL.t }, uText: { tex: textTex },
-      uFondoAsp: fondoAsp, uAmp: m.amplitud, uScale: m.tamanoOndas, uAng: rad(m.direccion), uTurb: m.turbulencia,
+      uMaskS: { tex: bS.t }, uMaskL: { tex: bL.t }, uText: { tex: textTex },
+      uDepth: app.profundidad, uLumTop: f.claroArriba, uLumDeep: f.oscuroAbajo, uVert: f.gradienteVertical,
+      uBlobs: f.manchas, uBlobScale: f.escalaManchas, uRays: f.rayos,
+      uAmp: m.amplitud, uScale: m.tamanoOndas, uAng: rad(m.direccion), uTurb: m.turbulencia,
       uFlow: m.corriente, uPar: m.profundidad, uBob: m.vaiven,
       uHalo: c.halo, uStreak: c.desenfoqueMovimiento, uSharkOp: c.opacidad, uGrain: c.grano,
-      uGrad: c.color === 'degradado' ? 1 : 0, uLift: c.nivelFondo, uView: vistas[app.vista],
+      uView: vistas[app.vista],
       uTextMode: modos[t.modo] ?? 0, uTextSize: t.tamano / 100, uTextY: 1 - t.posicionY / 100, uTextOp: t.opacidad,
-      uC0: g(0), uC1: g(1), uC2: g(2), uC3: g(3), uC4: g(4), uSharkCol: colorSilueta,
+      uC0: g(0), uC1: g(1), uC2: g(2), uC3: g(3), uC4: g(4),
     });
   };
   raf = requestAnimationFrame(cuadro);

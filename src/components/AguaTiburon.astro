@@ -5,7 +5,8 @@
  *   <AguaTiburon />                                     ← usa config.ts tal cual
  *   <AguaTiburon config={{ movimiento: { amplitud: 1.4 } }} />  ← cambia solo lo que indiques
  *   <AguaTiburon gui />                                 ← abre el panel dat.GUI (o ?gui en la URL)
- *   <AguaTiburon cubrir />                              ← llena su contenedor (fondo del hero)
+ *   <AguaTiburon cubrir />                              ← llena su contenedor
+ *   <AguaTiburon fijo />                                ← fijo detrás de toda la página
  */
 import type { AguaConfig, Parcial } from "../lib/agua-tiburon/config";
 
@@ -16,6 +17,8 @@ interface Props {
   guardar?: boolean;
   /** Ocupa todo su contenedor (posición absoluta) en vez de la proporción 2:1. */
   cubrir?: boolean;
+  /** Fijo a la ventana, detrás de toda la página. */
+  fijo?: boolean;
   class?: string;
   label?: string;
 }
@@ -24,6 +27,7 @@ const {
   gui = false,
   guardar = false,
   cubrir = false,
+  fijo = false,
   class: className,
   label = "Silueta de tiburón ondulando con el movimiento del agua",
 } = Astro.props;
@@ -36,6 +40,7 @@ const {
   data-gui={gui ? "1" : undefined}
   data-guardar={guardar ? "1" : undefined}
   data-cubrir={cubrir ? "" : undefined}
+  data-fijo={fijo ? "" : undefined}
 >
   <canvas role="img" aria-label={label}></canvas>
   <slot />
@@ -54,6 +59,14 @@ const {
     inset: 0;
     height: 100%;
     aspect-ratio: auto;
+  }
+  .agua-tiburon[data-fijo] {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    pointer-events: none;
   }
   /* Sin WebGL2 se ve lo que haya debajo (en el hero, la foto actual). */
   .agua-tiburon[data-error] {
