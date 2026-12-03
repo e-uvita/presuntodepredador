@@ -43,7 +43,7 @@ export const chapters: Chapter[] = [
     title: "Ventral Body Upward Movement",
     summary:
       "A partir de sus años de observación en los arrecifes, <em>Inés Arriaga</em> descubre que los tiburones utilizan ciertos movimientos para <strong>reconocerse y comunicarse</strong> en puntos específicos, convirtiéndolos en espacios de <strong>encuentro y reconocimiento social</strong>.",
-    posterSrc: asset("media/images/episode-1.webp"),
+    posterSrc: asset("media/images/ventral.jpg"),
   },
   {
     ...episode("v1796332817/2-Tail-Slap_sdexfc.mp4"),
@@ -54,7 +54,7 @@ export const chapters: Chapter[] = [
     title: "Tail Slap",
     summary:
       "Durante sus encuentros con tiburones blancos, <em>Inés Arriaga</em> descubre que utilizan los golpes de sus aletas para <strong>comunicarse, coordinarse y compartir el alimento</strong>, revelando una forma de inteligencia colectiva basada en <strong>acuerdos y cooperación</strong>, más que en la competencia.",
-    posterSrc: asset("media/images/episode-2.webp"),
+    posterSrc: asset("media/images/tail.jpg"),
   },
   {
     ...episode("v1796333275/3-Ampollas-Lorenzini_t7mnwq.mp4"),
@@ -65,6 +65,6 @@ export const chapters: Chapter[] = [
     title: "Ampollas de Lorenzini",
     summary:
       "<em>Inés Arriaga</em> observa cómo los tiburones utilizan sus <strong>ampollas de Lorenzini</strong> para explorar las jaulas de buceo y descubre que, lejos de actuar por instinto, investigan lo desconocido y <strong>comparten información</strong> para comprenderlo colectivamente.",
-    posterSrc: asset("media/images/episode-3.webp"),
+    posterSrc: asset("media/images/ampollas.jpg"),
   },
 ];
