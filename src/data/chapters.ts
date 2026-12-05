@@ -35,26 +35,26 @@ const transcription = (name: string) => ({
 
 export const chapters: Chapter[] = [
   {
-    ...episode("v1796333590/1-Ventral-Body-Upward-Movement_i36xca.mp4"),
-    ...transcription("TIBURONES PT. 1"),
-    slug: "ventral-body-upward-movement",
-    durationLabel: "1:43 min",
-    number: "1",
-    title: "Ventral Body Upward Movement",
-    summary:
-      "A partir de sus años de observación en los arrecifes, <em>Inés Arriaga</em> descubre que los tiburones utilizan ciertos movimientos para <strong>reconocerse y comunicarse</strong> en puntos específicos, convirtiéndolos en espacios de <strong>encuentro y reconocimiento social</strong>.",
-    posterSrc: asset("media/images/ventral.jpg"),
-  },
-  {
     ...episode("v1796332817/2-Tail-Slap_sdexfc.mp4"),
     ...transcription("TIBURONES PT. 2"),
     slug: "tail-slap",
     durationLabel: "1:59 min",
-    number: "2",
+    number: "1",
     title: "Tail Slap",
     summary:
       "Durante sus encuentros con tiburones blancos, <em>Inés Arriaga</em> descubre que utilizan los golpes de sus aletas para <strong>comunicarse, coordinarse y compartir el alimento</strong>, revelando una forma de inteligencia colectiva basada en <strong>acuerdos y cooperación</strong>, más que en la competencia.",
     posterSrc: asset("media/images/tail.jpg"),
+  },
+  {
+    ...episode("v1796333590/1-Ventral-Body-Upward-Movement_i36xca.mp4"),
+    ...transcription("TIBURONES PT. 1"),
+    slug: "ventral-body-upward-movement",
+    durationLabel: "1:43 min",
+    number: "2",
+    title: "Ventral Body Upward Movement",
+    summary:
+      "A partir de sus años de observación en los arrecifes, <em>Inés Arriaga</em> descubre que los tiburones utilizan ciertos movimientos para <strong>reconocerse y comunicarse</strong> en puntos específicos, convirtiéndolos en espacios de <strong>encuentro y reconocimiento social</strong>.",
+    posterSrc: asset("media/images/ventral.jpg"),
   },
   {
     ...episode("v1796333275/3-Ampollas-Lorenzini_t7mnwq.mp4"),

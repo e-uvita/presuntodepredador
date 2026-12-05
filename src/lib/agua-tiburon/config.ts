@@ -41,8 +41,8 @@ export const aguaTiburonConfig: AguaConfig = {
     suavizado: 4, // rapidez con que el color sigue al scroll
   },
   composicion: {
-    desenfoque: 1, // borde de la silueta (0 = nítido)
-    halo: 0.3, // sombra oscura alrededor de la silueta
+    desenfoque: 0.9, // borde de la silueta (0 = nítido)
+    halo: 0.53, // sombra oscura alrededor de la silueta
     desenfoqueMovimiento: 0.4,
     opacidad: 1,
     tamano: 1, // escala de la silueta
