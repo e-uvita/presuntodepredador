@@ -108,6 +108,8 @@ function mountPlayer(
   let introPending = true;
   let creditsTimer = 0;
   let creditsCountdownTimer = 0;
+  const endingLeadSeconds = 10;
+  const endingReturnSeconds = 20;
   // The hint starts as a prominent intro and, once it has been seen for
   // a few seconds of playback, settles into a discreet label at the top.
   const hintIntroDuration = 3000;
@@ -267,6 +269,15 @@ function mountPlayer(
   const update = () => {
     const current = master.currentTime || 0;
     const total = master.duration;
+    if (
+      endingCredits &&
+      Number.isFinite(total) &&
+      total > 0 &&
+      total - current <= endingLeadSeconds
+    ) {
+      endingCredits.hidden = false;
+      endingCredits.setAttribute("aria-hidden", "false");
+    }
     seek.max = String(Number.isFinite(total) ? total : 0);
     seek.value = String(current);
     seek.setAttribute(
@@ -599,7 +610,7 @@ function mountPlayer(
     endingCredits.hidden = false;
     endingCredits.setAttribute("aria-hidden", "false");
     if (creditsCountdown) {
-      let remaining = 15;
+      let remaining = endingReturnSeconds;
       creditsCountdown.textContent = `Volverás al inicio en ${remaining} segundos.`;
       creditsCountdownTimer = window.setInterval(() => {
         remaining -= 1;
@@ -609,7 +620,7 @@ function mountPlayer(
     }
     creditsTimer = window.setTimeout(() => {
       window.location.assign(root.dataset.homeHref || "/");
-    }, 15000);
+    }, endingReturnSeconds * 1000);
   }, { signal });
   document.addEventListener(
     "visibilitychange",
